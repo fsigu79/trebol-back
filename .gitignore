@@ -1,0 +1,41 @@
+# Dependencias y compilados
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Archivos subidos desde el admin (imágenes): viven en el servidor, no en el repo
+storage/
+
+# Variables de entorno y secretos (nunca al repo; plantilla en .env.example)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.local
+*.local.*
+
+# Logs
+*.log
+logs/
+
+# Claude Code: configuración personal
+.claude/settings.local.json
+
+# Editores y sistema
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Temporales
+/tmp
+*.tmp
+*.swp
+*~

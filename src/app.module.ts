@@ -1,0 +1,53 @@
+import { Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { AuthenticationModule } from '@nestjs/authentication';
+import { AuthorizationModule } from '@nestjs/authorization';
+import { validateEnv, type Env } from './config/env.js';
+import { DatabaseModule } from './shared/infrastructure/database/database.module.js';
+import { DomainExceptionFilter } from './shared/infrastructure/http/domain-exception.filter.js';
+import { HealthModule } from './shared/infrastructure/http/health.module.js';
+import { RateLimitModule } from './shared/infrastructure/http/rate-limit.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { ProductsModule } from './modules/products/products.module.js';
+import { CategoriesModule } from './modules/categories/categories.module.js';
+import { ProductOptionsModule } from './modules/product-options/product-options.module.js';
+import { PermissionsModule } from './modules/permissions/permissions.module.js';
+import { RolesModule } from './modules/roles/roles.module.js';
+import { SiteContentModule } from './modules/site-content/site-content.module.js';
+import { UsersModule } from './modules/users/users.module.js';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
+    DatabaseModule,
+    // El orden importa: los guards globales corren en el orden en que se importan.
+    // 1) autenticación (401), 2) autorización por permisos (403), 3) límite de peticiones.
+    AuthenticationModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => ({
+        accessToken: {
+          key: config.get('JWT_SECRET', { infer: true }),
+          ttl: config.get('JWT_ACCESS_TTL', { infer: true }),
+        },
+        refreshToken: {
+          ttl: config.get('JWT_REFRESH_TTL', { infer: true }),
+          absoluteTtl: config.get('JWT_REFRESH_ABSOLUTE_TTL', { infer: true }),
+        },
+      }),
+    }),
+    AuthorizationModule.forRoot(),
+    RateLimitModule,
+    HealthModule,
+    AuthModule,
+    UsersModule,
+    RolesModule,
+    PermissionsModule,
+    SiteContentModule,
+    CategoriesModule,
+    ProductOptionsModule,
+    ProductsModule,
+  ],
+  providers: [{ provide: APP_FILTER, useClass: DomainExceptionFilter }],
+})
+export class AppModule {}

@@ -1,0 +1,74 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { MediaStorage } from '../../../shared/application/ports/media-storage.port.js';
+import { BusinessRuleError } from '../../../shared/domain/domain.error.js';
+import { DEFAULT_ORIGIN, type OriginContent } from '../domain/origin-section.js';
+import { InMemoryOriginSectionRepository } from '../testing/in-memory-origin-section.repository.js';
+import {
+  GetOriginSectionUseCase,
+  RemoveOriginImageUseCase,
+  SetOriginImageUseCase,
+  UpdateOriginSectionUseCase,
+} from './origin-section.use-cases.js';
+
+const content: OriginContent = {
+  eyebrow: ' Nuestro origen ',
+  title: ' El valle ',
+  text: ' Texto ',
+  cta: { label: ' Conócenos ', href: ' /farm ' },
+};
+
+function setup() {
+  const repo = new InMemoryOriginSectionRepository();
+  const del = vi.fn<MediaStorage['delete']>().mockResolvedValue(undefined);
+  const media: MediaStorage = { url: (key) => `http://cdn.test/media/${key}`, delete: del };
+  return {
+    del,
+    get: new GetOriginSectionUseCase(repo, media),
+    update: new UpdateOriginSectionUseCase(repo, media),
+    setImage: new SetOriginImageUseCase(repo, media),
+    removeImage: new RemoveOriginImageUseCase(repo, media),
+  };
+}
+
+describe('Our Origin', () => {
+  it('sin editar devuelve el contenido por defecto, sin imagen propia', async () => {
+    const { get } = setup();
+    expect(await get.execute()).toMatchObject({ title: DEFAULT_ORIGIN.title, imageUrl: null, updatedAt: null });
+  });
+
+  it('guarda el contenido recortado y conserva la imagen', async () => {
+    const { update, setImage, get } = setup();
+    await setImage.execute('site/home/origin/a.jpg');
+    await update.execute(content);
+    expect(await get.execute()).toMatchObject({
+      eyebrow: 'Nuestro origen',
+      title: 'El valle',
+      text: 'Texto',
+      cta: { label: 'Conócenos', href: '/farm' },
+      imageUrl: 'http://cdn.test/media/site/home/origin/a.jpg',
+    });
+  });
+
+  it('subir la imagen antes de editar parte del contenido por defecto', async () => {
+    const { setImage } = setup();
+    const view = await setImage.execute('site/home/origin/a.jpg');
+    expect(view.title).toBe(DEFAULT_ORIGIN.title);
+    expect(view.updatedAt).toBeInstanceOf(Date);
+  });
+
+  it('cambiar la imagen borra la anterior; quitarla la borra y vuelve a null', async () => {
+    const { setImage, removeImage, del } = setup();
+    await setImage.execute('site/home/origin/a.jpg');
+    await setImage.execute('site/home/origin/b.jpg');
+    expect(del).toHaveBeenCalledWith('site/home/origin/a.jpg');
+    expect((await removeImage.execute()).imageUrl).toBeNull();
+    expect(del).toHaveBeenCalledWith('site/home/origin/b.jpg');
+  });
+
+  it('bloquea enlaces peligrosos en el botón', async () => {
+    const { update } = setup();
+    await expect(
+      update.execute({ ...content, cta: { label: 'X', href: 'javascript:alert(1)' } }),
+    ).rejects.toThrow(BusinessRuleError);
+  });
+});
