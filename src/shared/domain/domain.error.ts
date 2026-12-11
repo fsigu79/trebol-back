@@ -3,7 +3,14 @@
  * (shared/infrastructure/http/domain-exception.filter.ts) los traduce a códigos de estado.
  */
 export abstract class DomainError extends Error {
-  constructor(message: string) {
+  /**
+   * `details`: campos extra que el cliente necesita además del mensaje
+   * (p. ej. `unavailableProductIds`); el filtro los agrega al cuerpo de la respuesta.
+   */
+  constructor(
+    message: string,
+    readonly details?: Readonly<Record<string, unknown>>,
+  ) {
     super(message);
     this.name = new.target.name;
   }

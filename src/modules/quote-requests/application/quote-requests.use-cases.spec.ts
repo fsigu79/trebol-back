@@ -1,0 +1,189 @@
+import { describe, expect, it, vi } from 'vitest';
+import { BusinessRuleError, NotFoundError } from '../../../shared/domain/domain.error.js';
+import {
+  InMemoryProductCatalog,
+  InMemoryQuoteRequestRepository,
+} from '../testing/in-memory-quote-request.repository.js';
+import {
+  DeleteQuoteRequestUseCase,
+  GetQuoteRequestUseCase,
+  ListQuoteRequestsUseCase,
+  SubmitQuoteRequestUseCase,
+  UpdateQuoteRequestStatusUseCase,
+  type QuoteRequestInput,
+} from './quote-requests.use-cases.js';
+
+const ROSE = '11111111-1111-4111-8111-111111111111';
+const MIX = '22222222-2222-4222-8222-222222222222';
+const GONE = '33333333-3333-4333-8333-333333333333';
+const HIDDEN = '44444444-4444-4444-8444-444444444444';
+
+function setup() {
+  const repo = new InMemoryQuoteRequestRepository();
+  const catalog = new InMemoryProductCatalog()
+    .add({ id: ROSE, name: 'Freedom Rose', slug: 'freedom-rose', categoryName: 'Roses' })
+    .add({ id: MIX, name: 'Mix Box', slug: 'mix-box', categoryName: null });
+  return {
+    repo,
+    catalog,
+    submit: new SubmitQuoteRequestUseCase(repo, catalog),
+    list: new ListQuoteRequestsUseCase(repo),
+    get: new GetQuoteRequestUseCase(repo),
+    setStatus: new UpdateQuoteRequestStatusUseCase(repo),
+    remove: new DeleteQuoteRequestUseCase(repo),
+  };
+}
+
+const input = (overrides: Partial<QuoteRequestInput> = {}): QuoteRequestInput => ({
+  firstName: 'Jane',
+  lastName: 'Doe',
+  company: 'Bloom & Co',
+  email: 'jane@bloom.co',
+  country: 'US',
+  phone: '+13055550123',
+  importsFromEcuador: true,
+  message: null,
+  productIds: [ROSE],
+  ...overrides,
+});
+
+describe('Solicitudes de cotización', () => {
+  it('guarda el contacto y una copia de cada producto, en el orden elegido', async () => {
+    const { submit, get, catalog } = setup();
+    const res = await submit.execute(input({ productIds: [MIX, ROSE] }));
+    expect(Object.keys(res).sort()).toEqual(['createdAt', 'id', 'number', 'reference']);
+    expect(res).toMatchObject({ number: 1, reference: 'TR-00001' });
+    // Renombrar el producto después no cambia la solicitud.
+    catalog.published.get(ROSE)!.name = 'Renamed';
+    const quote = await get.execute(res.id);
+    expect(quote).toMatchObject({ type: 'quote', firstName: 'Jane', company: 'Bloom & Co', status: 'new', itemCount: 2 });
+    expect(quote.items).toEqual([
+      { productId: MIX, productName: 'Mix Box', productSlug: 'mix-box', categoryName: null },
+      { productId: ROSE, productName: 'Freedom Rose', productSlug: 'freedom-rose', categoryName: 'Roses' },
+    ]);
+  });
+
+  it('numera cotizaciones y mensajes de contacto en una sola serie; el número no se reutiliza al borrar', async () => {
+    const { submit, get, remove } = setup();
+    const first = await submit.execute(input());
+    const second = await submit.execute(input({ type: 'contact', productIds: [], message: 'Hi' }));
+    expect([first.reference, second.reference]).toEqual(['TR-00001', 'TR-00002']);
+    expect(await get.execute(second.id)).toMatchObject({ number: 2, reference: 'TR-00002' });
+    await remove.execute(second.id);
+    expect((await submit.execute(input())).number).toBe(3);
+  });
+
+  it('quita los productos repetidos conservando el orden de la primera aparición', async () => {
+    const { submit, get } = setup();
+    const { id } = await submit.execute(input({ productIds: [ROSE, MIX, ROSE, MIX] }));
+    expect((await get.execute(id)).items.map((i) => i.productId)).toEqual([ROSE, MIX]);
+  });
+
+  it('honeypot con texto: responde como si nada, pero no guarda', async () => {
+    const { submit, repo } = setup();
+    const res = await submit.execute(input({ website: 'http://spam.example', productIds: [GONE] }));
+    expect(res.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(res.createdAt).toBeInstanceOf(Date);
+    // Misma forma que un envío real: número y referencia falsos.
+    expect(Object.keys(res).sort()).toEqual(['createdAt', 'id', 'number', 'reference']);
+    expect(res.number).toBeGreaterThanOrEqual(1);
+    expect(res.reference).toBe(`TR-${String(res.number).padStart(5, '0')}`);
+    expect(repo.quotes.size).toBe(0);
+    // Vacío o con espacios = persona real.
+    await submit.execute(input({ website: '  ' }));
+    expect(repo.quotes.size).toBe(1);
+  });
+
+  it('422 con los ids que ya no están publicados (inexistentes u ocultos), sin guardar', async () => {
+    const { submit, repo } = setup();
+    const error = await submit
+      .execute(input({ productIds: [ROSE, GONE, HIDDEN, GONE] }))
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(BusinessRuleError);
+    expect((error as BusinessRuleError).message).toBe('Some products are no longer available.');
+    expect((error as BusinessRuleError).details).toEqual({ unavailableProductIds: [GONE, HIDDEN] });
+    expect(repo.quotes.size).toBe(0);
+  });
+
+  it('sin productos: 422', async () => {
+    const { submit } = setup();
+    await expect(submit.execute(input({ productIds: [] }))).rejects.toThrow(BusinessRuleError);
+  });
+
+  it('mensaje de contacto: se guarda sin productos y sin consultar el catálogo', async () => {
+    const { submit, get, catalog } = setup();
+    const findPublished = vi.spyOn(catalog, 'findPublished');
+    const { id } = await submit.execute(input({ type: 'contact', productIds: [], message: 'Hello' }));
+    expect(findPublished).not.toHaveBeenCalled();
+    expect(await get.execute(id)).toMatchObject({ type: 'contact', message: 'Hello', itemCount: 0, items: [] });
+  });
+
+  it('mensaje de contacto con productos: 422, sin guardar', async () => {
+    const { submit, repo } = setup();
+    await expect(submit.execute(input({ type: 'contact', productIds: [ROSE] }))).rejects.toThrow(
+      'A contact message cannot include products.',
+    );
+    expect(repo.quotes.size).toBe(0);
+  });
+
+  it('filtra por tipo (y por estado a la vez); typeCounts y counts no se filtran', async () => {
+    const { submit, list, setStatus } = setup();
+    const q1 = await submit.execute(input({ firstName: 'Q1' }));
+    await submit.execute(input({ firstName: 'Q2' }));
+    const c1 = await submit.execute(input({ firstName: 'C1', type: 'contact', productIds: [] }));
+    await setStatus.execute(c1.id, 'closed');
+    await setStatus.execute(q1.id, 'closed');
+
+    const contacts = await list.execute({ type: 'contact', page: 1, pageSize: 20 });
+    expect(contacts.items.map((q) => q.firstName)).toEqual(['C1']);
+    expect(contacts).toMatchObject({
+      total: 1,
+      counts: { new: 1, in_progress: 0, closed: 2 },
+      typeCounts: { quote: 2, contact: 1 },
+    });
+    const closedQuotes = await list.execute({ type: 'quote', status: 'closed', page: 1, pageSize: 20 });
+    expect(closedQuotes.items.map((q) => q.firstName)).toEqual(['Q1']);
+    expect(closedQuotes.total).toBe(1);
+  });
+
+  it('lista paginada, más reciente primero, con filtro por estado y conteos sin filtrar', async () => {
+    const { submit, list, setStatus, repo } = setup();
+    const ids: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      repo.now = () => new Date(Date.UTC(2026, 0, 1 + i));
+      ids.push((await submit.execute(input({ firstName: `P${i}`, productIds: [ROSE, MIX] }))).id);
+    }
+    await setStatus.execute(ids[0], 'closed');
+    await setStatus.execute(ids[1], 'in_progress');
+
+    const page1 = await list.execute({ page: 1, pageSize: 2 });
+    expect(page1).toMatchObject({
+      total: 5,
+      page: 1,
+      pageSize: 2,
+      counts: { new: 3, in_progress: 1, closed: 1 },
+      typeCounts: { quote: 5, contact: 0 },
+    });
+    expect(page1.items[0].type).toBe('quote');
+    expect(page1.items.map((q) => q.firstName)).toEqual(['P4', 'P3']);
+    expect(page1.items[0].itemCount).toBe(2);
+    expect(page1.items[0]).not.toHaveProperty('items');
+    expect((await list.execute({ page: 3, pageSize: 2 })).items.map((q) => q.firstName)).toEqual(['P0']);
+
+    const fresh = await list.execute({ status: 'new', page: 1, pageSize: 20 });
+    expect(fresh.total).toBe(3);
+    expect(fresh.counts).toEqual({ new: 3, in_progress: 1, closed: 1 });
+    expect(fresh.items.map((q) => q.firstName)).toEqual(['P4', 'P3', 'P2']);
+  });
+
+  it('cambia el estado y borra; 404 si no existe', async () => {
+    const { submit, get, setStatus, remove } = setup();
+    const { id } = await submit.execute(input());
+    expect((await setStatus.execute(id, 'in_progress')).status).toBe('in_progress');
+    expect((await get.execute(id)).status).toBe('in_progress');
+    await remove.execute(id);
+    await expect(get.execute(id)).rejects.toThrow(NotFoundError);
+    await expect(setStatus.execute(id, 'closed')).rejects.toThrow(NotFoundError);
+    await expect(remove.execute(id)).rejects.toThrow(NotFoundError);
+  });
+});

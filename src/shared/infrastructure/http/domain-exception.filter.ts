@@ -34,11 +34,18 @@ export class DomainExceptionFilter
 }
 
 function toHttp(error: DomainError): HttpException {
-  if (error instanceof NotFoundError)
-    return new NotFoundException(error.message);
-  if (error instanceof ConflictError)
-    return new ConflictException(error.message);
-  if (error instanceof BusinessRuleError)
-    return new UnprocessableEntityException(error.message);
-  return new HttpException(error.message, HttpStatus.BAD_REQUEST);
+  const http =
+    error instanceof NotFoundError
+      ? new NotFoundException(error.message)
+      : error instanceof ConflictError
+        ? new ConflictException(error.message)
+        : error instanceof BusinessRuleError
+          ? new UnprocessableEntityException(error.message)
+          : new HttpException(error.message, HttpStatus.BAD_REQUEST);
+  if (!error.details) return http;
+  // Mismo cuerpo de Nest ({ statusCode, message, error }) más los campos extra del error.
+  return new HttpException(
+    { ...(http.getResponse() as object), ...error.details },
+    http.getStatus(),
+  );
 }

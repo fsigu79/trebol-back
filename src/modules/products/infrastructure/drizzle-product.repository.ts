@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../../../shared/infrastructure/database/database.js';
-import { foreignKeyViolation } from '../../../shared/infrastructure/database/pg-errors.js';
+import {
+  foreignKeyViolation,
+  uniqueViolation,
+} from '../../../shared/infrastructure/database/pg-errors.js';
 import {
   boxTypes,
   categories,
@@ -11,10 +14,12 @@ import {
   productColors,
   productImages,
   products,
+  productSpecs,
   productStemLengths,
   stemLengths,
 } from '../../../shared/infrastructure/database/schema.js';
 import {
+  slugTaken,
   unknownBoxType,
   unknownCategory,
   unknownColor,
@@ -25,6 +30,7 @@ import {
   type ProductContent,
   type ProductImage,
   type ProductOptions,
+  type ProductSpec,
   type ProductStemLength,
 } from '../domain/product.js';
 import type { ProductRepository } from '../domain/product.repository.js';
@@ -42,6 +48,7 @@ interface Relations {
   colors: ProductColor[];
   stemLengths: ProductStemLength[];
   boxes: ProductBox[];
+  specs: ProductSpec[];
 }
 
 @Injectable()
@@ -66,6 +73,17 @@ export class DrizzleProductRepository implements ProductRepository {
     return row ? (await this.withRelations([flatten(row)]))[0] : null;
   }
 
+  async findByIds(ids: string[]): Promise<Product[]> {
+    if (!ids.length) return [];
+    const rows = await this.select().where(inArray(products.id, ids));
+    return this.withRelations(rows.map(flatten));
+  }
+
+  async findBySlug(slug: string): Promise<Product | null> {
+    const [row] = await this.select().where(eq(products.slug, slug));
+    return row ? (await this.withRelations([flatten(row)]))[0] : null;
+  }
+
   async create(content: ProductContent, options: ProductOptions): Promise<Product> {
     const id = await withReferenceCheck(() =>
       this.db.transaction(async (tx) => {
@@ -73,6 +91,9 @@ export class DrizzleProductRepository implements ProductRepository {
           .insert(products)
           .values({
             name: content.name,
+            slug: content.slug,
+            subtitle: content.subtitle,
+            description: content.description,
             isActive: content.isActive,
             isBestSeller: content.isBestSeller,
             categoryId: content.categoryId,
@@ -184,11 +205,11 @@ export class DrizzleProductRepository implements ProductRepository {
     return row ? this.findById(productId) : null;
   }
 
-  /** Fotos y opciones de todos los productos en cuatro consultas (no una por producto). */
+  /** Fotos, opciones y ficha de todos los productos en cinco consultas (no una por producto). */
   private async withRelations(rows: ProductRow[]): Promise<Product[]> {
     if (!rows.length) return [];
     const ids = rows.map((r) => r.id);
-    const [images, colorRows, lengthRows, boxRows] = await Promise.all([
+    const [images, colorRows, lengthRows, boxRows, specRows] = await Promise.all([
       this.db
         .select()
         .from(productImages)
@@ -231,9 +252,14 @@ export class DrizzleProductRepository implements ProductRepository {
         .innerJoin(boxTypes, eq(boxTypes.id, productBoxes.boxTypeId))
         .where(inArray(productBoxes.productId, ids))
         .orderBy(asc(productBoxes.position)),
+      this.db
+        .select({ productId: productSpecs.productId, label: productSpecs.label, value: productSpecs.value })
+        .from(productSpecs)
+        .where(inArray(productSpecs.productId, ids))
+        .orderBy(asc(productSpecs.position)),
     ]);
     const byProduct = new Map<string, Relations>(
-      ids.map((id) => [id, { images: [], colors: [], stemLengths: [], boxes: [] }]),
+      ids.map((id) => [id, { images: [], colors: [], stemLengths: [], boxes: [], specs: [] }]),
     );
     for (const image of images) byProduct.get(image.productId)!.images.push(image);
     for (const { productId, ...color } of colorRows) byProduct.get(productId)!.colors.push(color);
@@ -241,6 +267,7 @@ export class DrizzleProductRepository implements ProductRepository {
       byProduct.get(productId)!.stemLengths.push(length);
     }
     for (const { productId, ...box } of boxRows) byProduct.get(productId)!.boxes.push(box);
+    for (const { productId, ...spec } of specRows) byProduct.get(productId)!.specs.push(spec);
     return rows.map((row) => toProduct(row, byProduct.get(row.id)!));
   }
 }
@@ -280,6 +307,14 @@ async function replaceOptions(
       );
     }
   }
+  if (options.specs) {
+    await tx.delete(productSpecs).where(eq(productSpecs.productId, productId));
+    if (options.specs.length) {
+      await tx.insert(productSpecs).values(
+        options.specs.map((spec, position) => ({ productId, label: spec.label, value: spec.value, position })),
+      );
+    }
+  }
 }
 
 function flatten(row: {
@@ -293,11 +328,13 @@ function flatten(row: {
 /**
  * La categoría u opción elegida no existe (o se borró mientras se editaba el producto):
  * la clave foránea lo rechaza y aquí se traduce según la columna de la restricción.
+ * Si otro producto tomó el slug a la vez (carrera con la verificación previa), el índice único responde.
  */
 async function withReferenceCheck<T>(write: () => Promise<T>): Promise<T> {
   try {
     return await write();
   } catch (error) {
+    if (uniqueViolation(error)?.constraint === 'products_slug_idx') throw slugTaken();
     const fk = foreignKeyViolation(error);
     if (!fk) throw error;
     const constraint = fk.constraint ?? '';
@@ -319,6 +356,9 @@ function toProduct(row: ProductRow, relations: Relations): Product {
     isActive: row.isActive,
     isBestSeller: row.isBestSeller,
     name: row.name,
+    slug: row.slug,
+    subtitle: row.subtitle,
+    description: row.description,
     categoryId: row.categoryId,
     category:
       row.categoryId && row.categoryName
@@ -328,6 +368,7 @@ function toProduct(row: ProductRow, relations: Relations): Product {
     colors: relations.colors,
     stemLengths: relations.stemLengths,
     boxes: relations.boxes,
+    specs: relations.specs,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

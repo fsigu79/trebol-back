@@ -31,6 +31,8 @@ export const envSchema = z.object({
         .map((origin) => origin.trim())
         .filter(Boolean),
     ),
+  // Envíos del formulario de cotización por IP cada 10 minutos (POST /quote-requests).
+  QUOTE_REQUESTS_RATE_LIMIT: z.coerce.number().int().positive().default(5),
   // SOLO DESARROLLO: las peticiones sin token entran como SUPER_ADMIN (ver dev-bypass-auth.provider.ts).
   AUTH_DEV_BYPASS: z.stringbool().default(false),
 }).refine((env) => !(env.AUTH_DEV_BYPASS && env.NODE_ENV === 'production'), {

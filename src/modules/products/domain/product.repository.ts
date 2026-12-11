@@ -5,14 +5,19 @@ export interface ProductRepository {
   /** Todos, ordenados por `position`, con sus fotos en orden. */
   list(): Promise<Product[]>;
   findById(id: string): Promise<Product | null>;
+  /** Los que existan de esos ids (sin orden garantizado); los que no existen se omiten. */
+  findByIds(ids: string[]): Promise<Product[]>;
+  /** El producto con ese slug (exacto, ya normalizado), activo o no. */
+  findBySlug(slug: string): Promise<Product | null>;
   /**
    * Lo agrega al final, sin fotos, con sus opciones (en una transacción).
-   * Lanza BusinessRuleError si la categoría o alguna opción no existe.
+   * Lanza BusinessRuleError si la categoría o alguna opción no existe
+   * y ConflictError si el slug ya lo usa otro producto.
    */
   create(content: ProductContent, options: ProductOptions): Promise<Product>;
   /**
    * Cada lista de `options` presente reemplaza la actual (en ese orden); las ausentes no cambian.
-   * Todo en una transacción. Null si el producto no existe.
+   * Todo en una transacción. Null si el producto no existe; ConflictError si el slug está ocupado.
    */
   update(
     id: string,

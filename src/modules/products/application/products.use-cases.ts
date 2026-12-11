@@ -9,8 +9,14 @@ import {
   assertCanBeActive,
   assertCanRemoveImage,
   assertIsPermutation,
+  isValidSlug,
   normalizeProductContent,
+  normalizeProductDetails,
   normalizeProductOptions,
+  normalizeSlug,
+  slugBaseFor,
+  slugCandidate,
+  slugTaken,
   type Product,
   type ProductBox,
   type ProductCategory,
@@ -18,6 +24,7 @@ import {
   type ProductStemLength,
   type ProductContent,
   type ProductInput,
+  type ProductSpec,
 } from '../domain/product.js';
 import {
   PRODUCT_REPOSITORY,
@@ -40,12 +47,16 @@ export interface ProductView extends ProductContent {
   colors: ProductColor[];
   stemLengths: ProductStemLength[];
   boxes: ProductBox[];
+  /** Ficha técnica, en orden. */
+  specs: ProductSpec[];
   updatedAt: Date;
 }
 
 /** Lo que recibe trebol-web: solo lo necesario para mostrarlo. */
 export interface PublishedProductView {
   id: string;
+  /** Para armar la URL del detalle en el sitio. */
+  slug: string;
   name: string;
   /** La foto principal. */
   imageUrl: string;
@@ -71,12 +82,16 @@ abstract class ProductUseCase {
       isActive: product.isActive,
       isBestSeller: product.isBestSeller,
       name: product.name,
+      slug: product.slug,
+      subtitle: product.subtitle,
+      description: product.description,
       categoryId: product.categoryId,
       category: product.category,
       images: product.images.map((image) => ({ id: image.id, url: this.media.url(image.key) })),
       colors: product.colors,
       stemLengths: product.stemLengths,
       boxes: product.boxes,
+      specs: product.specs,
       updatedAt: product.updatedAt,
     };
   }
@@ -85,6 +100,12 @@ abstract class ProductUseCase {
     const product = await this.products.findById(id);
     if (!product) throw notFound();
     return product;
+  }
+
+  /** ConflictError si otro producto (no `ownId`) ya usa el slug. */
+  protected async assertSlugFree(slug: string, ownId?: string): Promise<void> {
+    const owner = await this.products.findBySlug(slug);
+    if (owner && owner.id !== ownId) throw slugTaken();
   }
 
   protected async deleteQuietly(key: string): Promise<void> {
@@ -100,7 +121,7 @@ export class ListPublishedProductsUseCase extends ProductUseCase {
       .filter((p) => p.isActive && p.isBestSeller && p.images.length > 0)
       .map((p) => {
         const images = p.images.map((image) => this.media.url(image.key));
-        return { id: p.id, name: p.name, imageUrl: images[0], images, category: p.category?.isActive ? p.category.name : null };
+        return { id: p.id, slug: p.slug, name: p.name, imageUrl: images[0], images, category: p.category?.isActive ? p.category.name : null };
       });
   }
 }
@@ -108,6 +129,8 @@ export class ListPublishedProductsUseCase extends ProductUseCase {
 /** Producto del catálogo público ("All Products" del sitio). Solo lleva opciones y categoría activas. */
 export interface CatalogProductView {
   id: string;
+  /** Para enlazar a su página: GET /products/catalog/:slug. */
+  slug: string;
   name: string;
   imageUrl: string;
   isBestSeller: boolean;
@@ -116,23 +139,124 @@ export interface CatalogProductView {
   stemLengths: { id: string; label: string; detail: string | null }[];
 }
 
+/** Lo que se publica de cada producto: solo con foto y activo. */
+const isPublished = (p: Product) => p.isActive && p.images.length > 0;
+
+/** Categoría y opciones que el sitio puede mostrar (solo las activas, en el orden del producto). */
+function publicOptions(p: Product) {
+  return {
+    category: p.category?.isActive ? { id: p.category.id, name: p.category.name } : null,
+    colors: p.colors.filter((c) => c.isActive).map(({ id, name, hex }) => ({ id, name, hex })),
+    stemLengths: p.stemLengths
+      .filter((l) => l.isActive)
+      .map(({ id, label, detail }) => ({ id, label, detail })),
+  };
+}
+
 /** Catálogo del sitio: todos los productos activos con foto, en el orden del admin. */
 @Injectable()
 export class ListCatalogProductsUseCase extends ProductUseCase {
   async execute(): Promise<CatalogProductView[]> {
-    return (await this.products.list())
-      .filter((p) => p.isActive && p.images.length > 0)
-      .map((p) => ({
+    return (await this.products.list()).filter(isPublished).map((p) => {
+      const { category, colors, stemLengths } = publicOptions(p);
+      return {
         id: p.id,
+        slug: p.slug,
         name: p.name,
         imageUrl: this.media.url(p.images[0].key),
         isBestSeller: p.isBestSeller,
-        category: p.category?.isActive ? { id: p.category.id, name: p.category.name } : null,
-        colors: p.colors.filter((c) => c.isActive).map(({ id, name, hex }) => ({ id, name, hex })),
-        stemLengths: p.stemLengths
-          .filter((l) => l.isActive)
-          .map(({ id, label, detail }) => ({ id, label, detail })),
-      }));
+        category,
+        colors,
+        stemLengths,
+      };
+    });
+  }
+}
+
+/** Página de un producto en el sitio (GET /products/catalog/:slug). Solo opciones y categoría activas. */
+export interface CatalogProductDetailView {
+  id: string;
+  slug: string;
+  name: string;
+  subtitle: string | null;
+  description: string | null;
+  specs: ProductSpec[];
+  /** Galería en orden; la primera es la principal. */
+  images: ProductImageView[];
+  category: { id: string; name: string } | null;
+  colors: { id: string; name: string; hex: string }[];
+  stemLengths: { id: string; label: string; detail: string | null }[];
+  boxes: { boxTypeId: string; name: string; detail: string | null; stemsPerBox: number }[];
+}
+
+const notPublished = () => new NotFoundError('El producto no existe o no está publicado');
+
+/** Público: un producto activo y con foto, por su slug. Si no, 404 (no revela si existe inactivo). */
+@Injectable()
+export class GetCatalogProductUseCase extends ProductUseCase {
+  async execute(slug: string): Promise<CatalogProductDetailView> {
+    const normalized = normalizeSlug(slug);
+    const p = isValidSlug(normalized) ? await this.products.findBySlug(normalized) : null;
+    if (!p || !isPublished(p)) throw notPublished();
+    return {
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      subtitle: p.subtitle,
+      description: p.description,
+      specs: p.specs.map(({ label, value }) => ({ label, value })),
+      images: p.images.map((image) => ({ id: image.id, url: this.media.url(image.key) })),
+      ...publicOptions(p),
+      boxes: p.boxes
+        .filter((b) => b.isActive)
+        .map(({ boxTypeId, name, detail, stemsPerBox }) => ({ boxTypeId, name, detail, stemsPerBox })),
+    };
+  }
+}
+
+/** Datos de un producto publicado que otros módulos guardan como referencia (p. ej. una cotización). */
+export interface PublishedProductSummary {
+  id: string;
+  name: string;
+  slug: string;
+  /** Nombre de su categoría si está activa; si no, null (igual que en el sitio). */
+  categoryName: string | null;
+}
+
+/**
+ * Para otros módulos (se exporta desde ProductsModule): de esos ids, los que están publicados
+ * con la misma regla del catálogo (activos y con foto). Los demás se omiten.
+ */
+@Injectable()
+export class FindPublishedProductsUseCase extends ProductUseCase {
+  async execute(ids: string[]): Promise<PublishedProductSummary[]> {
+    if (!ids.length) return [];
+    return (await this.products.findByIds([...new Set(ids)])).filter(isPublished).map((p) => ({
+      id: p.id,
+      name: p.name,
+      slug: p.slug,
+      categoryName: p.category?.isActive ? p.category.name : null,
+    }));
+  }
+}
+
+export interface SlugAvailabilityView {
+  /** El slug ya normalizado (recortado y en minúsculas), como se guardaría. */
+  slug: string;
+  /** Cumple el formato (minúsculas, números y guiones entre palabras, hasta 120). */
+  valid: boolean;
+  /** Válido y sin otro producto que lo use (`excludeId` = el producto que se está editando). */
+  available: boolean;
+}
+
+/** Admin: validación en vivo del slug mientras se escribe. */
+@Injectable()
+export class CheckProductSlugUseCase extends ProductUseCase {
+  async execute(slug: string, excludeId?: string): Promise<SlugAvailabilityView> {
+    const normalized = normalizeSlug(slug);
+    if (!isValidSlug(normalized)) return { slug: normalized, valid: false, available: false };
+    const owner = await this.products.findBySlug(normalized);
+    return { slug: normalized, valid: true, available: !owner || owner.id === excludeId };
   }
 }
 
@@ -155,14 +279,35 @@ export class GetProductUseCase extends ProductUseCase {
 export class CreateProductUseCase extends ProductUseCase {
   async execute(input: ProductInput): Promise<ProductView> {
     const content = normalizeProductContent(input);
+    const details = normalizeProductDetails(input);
     const options = normalizeProductOptions(input);
     assertCanBeActive(content.isActive, 0);
-    const saved = await this.products.create(content, {
-      colorIds: options.colorIds ?? [],
-      stemLengthIds: options.stemLengthIds ?? [],
-      boxes: options.boxes ?? [],
-    });
+    let slug: string;
+    if (details.slug !== undefined) {
+      await this.assertSlugFree(details.slug);
+      slug = details.slug;
+    } else {
+      slug = await this.freeSlugFor(content.name);
+    }
+    const saved = await this.products.create(
+      { ...content, slug, subtitle: details.subtitle ?? null, description: details.description ?? null },
+      {
+        colorIds: options.colorIds ?? [],
+        stemLengthIds: options.stemLengthIds ?? [],
+        boxes: options.boxes ?? [],
+        specs: options.specs ?? [],
+      },
+    );
     return this.toView(saved);
+  }
+
+  /** Slug del nombre; si está ocupado, base-2, base-3… */
+  private async freeSlugFor(name: string): Promise<string> {
+    const base = slugBaseFor(name);
+    for (let n = 1; ; n++) {
+      const candidate = slugCandidate(base, n);
+      if (!(await this.products.findBySlug(candidate))) return candidate;
+    }
   }
 }
 
@@ -170,11 +315,15 @@ export class CreateProductUseCase extends ProductUseCase {
 export class UpdateProductUseCase extends ProductUseCase {
   async execute(id: string, input: ProductInput): Promise<ProductView> {
     const content = normalizeProductContent(input);
-    // Las listas ausentes se conservan: la lista del admin edita solo nombre y estado.
+    // Lo ausente se conserva (listas, slug y textos): la lista del admin edita solo nombre y estado.
+    const details = normalizeProductDetails(input);
     const options = normalizeProductOptions(input);
     const current = await this.require(id);
     assertCanBeActive(content.isActive, current.images.length);
-    const saved = await this.products.update(id, content, options);
+    if (details.slug !== undefined && details.slug !== current.slug) {
+      await this.assertSlugFree(details.slug, id);
+    }
+    const saved = await this.products.update(id, { ...content, ...details }, options);
     if (!saved) throw notFound();
     return this.toView(saved);
   }

@@ -12,7 +12,7 @@ API en NestJS 12 para gestionar usuarios, perfiles, roles y permisos. Arquitectu
 cp .env.example .env            # y edita DATABASE_URL, JWT_SECRET y SEED_ADMIN_*
 # en psql:  CREATE DATABASE trebol;
 npm install
-npm run db:migrate              # crea las tablas
+npm run db:push                 # crea/actualiza las tablas según schema.ts
 npm run db:seed                 # permisos, rol SUPER_ADMIN y primer administrador
 npm run start:dev               # http://localhost:3000/api   ·   Swagger: http://localhost:3000/docs
 ```
@@ -21,10 +21,15 @@ npm run start:dev               # http://localhost:3000/api   ·   Swagger: http
 | --- | --- |
 | `npm run start:dev` | API con recarga automática |
 | `npm test` | pruebas unitarias (Vitest) |
-| `npm run db:generate -- --name=<cambio>` | genera una migración a partir de `schema.ts` |
-| `npm run db:migrate` | aplica las migraciones pendientes |
+| `npm run db:push` | deja la base igual a `schema.ts` (crea/cambia tablas, columnas e índices), sin archivos de migración |
+| `npm run db:generate -- --name=<cambio>` / `npm run db:migrate` | solo si algún día se necesita una migración versionada (p. ej. llenar datos al agregar una columna obligatoria) |
 | `npm run db:seed` | sincroniza el catálogo de permisos (es idempotente) |
 | `npm run db:studio` | explorador visual de la base |
+
+**Cambios de base de datos:** se cambia `schema.ts` y se corre `npm run db:push` (como el `synchronize`/`alter` de TypeORM).
+Si el cambio borra o renombra algo, drizzle-kit pregunta antes de tocar datos. Para una columna nueva obligatoria
+en una tabla con filas, agrégala con `.default(...)` o primero opcional, llénala y luego márcala `.notNull()`.
+La carpeta `drizzle/` guarda las migraciones del inicio del proyecto como historial; ya no hace falta agregar más.
 
 ## Estructura
 

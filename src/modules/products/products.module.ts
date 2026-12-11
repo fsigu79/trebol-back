@@ -2,8 +2,11 @@ import { Module } from '@nestjs/common';
 import { MediaStorageModule } from '../../shared/infrastructure/storage/media-storage.module.js';
 import {
   AddProductImageUseCase,
+  CheckProductSlugUseCase,
   CreateProductUseCase,
   DeleteProductUseCase,
+  FindPublishedProductsUseCase,
+  GetCatalogProductUseCase,
   GetProductUseCase,
   ListCatalogProductsUseCase,
   ListProductsUseCase,
@@ -25,6 +28,8 @@ import { ProductsController } from './infrastructure/products.controller.js';
     { provide: PRODUCT_REPOSITORY, useClass: DrizzleProductRepository },
     ListPublishedProductsUseCase,
     ListCatalogProductsUseCase,
+    GetCatalogProductUseCase,
+    CheckProductSlugUseCase,
     ListProductsUseCase,
     GetProductUseCase,
     CreateProductUseCase,
@@ -34,6 +39,9 @@ import { ProductsController } from './infrastructure/products.controller.js';
     AddProductImageUseCase,
     RemoveProductImageUseCase,
     ReorderProductImagesUseCase,
+    FindPublishedProductsUseCase,
   ],
+  // Las cotizaciones validan y copian los productos elegidos con este caso de uso.
+  exports: [FindPublishedProductsUseCase],
 })
 export class ProductsModule {}

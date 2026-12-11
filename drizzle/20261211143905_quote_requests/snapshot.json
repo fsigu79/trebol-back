@@ -1,0 +1,617 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f6552682-58c8-4842-bc95-ad3d04da3af2",
+  "prevIds": [
+    "d27fdaca-c8d8-4af5-94cc-a68cb2321e5b"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_request_items"
+      ],
+      "writes": [
+        "s|tbl|public.quote_request_items",
+        "n|tbl|public.quote_request_items",
+        "e|tbl|public.quote_request_items",
+        "n|rel|public.quote_request_items",
+        "n|type|public.quote_request_items",
+        "n|rel|public.quote_request_items_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_requests"
+      ],
+      "writes": [
+        "s|tbl|public.quote_requests",
+        "n|tbl|public.quote_requests",
+        "e|tbl|public.quote_requests",
+        "n|rel|public.quote_requests",
+        "n|type|public.quote_requests",
+        "n|rel|public.quote_requests_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quote_request_items",
+        "quote_request_items_product_idx"
+      ],
+      "writes": [
+        "s|idx|public.quote_request_items_product_idx",
+        "n|idx|public.quote_request_items_product_idx",
+        "e|idx|public.quote_request_items_product_idx",
+        "n|rel|public.quote_request_items_product_idx"
+      ],
+      "reads": [
+        "n|tbl|public.quote_request_items",
+        "n|sch|public",
+        "n|col|public.quote_request_items.product_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quote_requests",
+        "quote_requests_created_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.quote_requests_created_at_idx",
+        "n|idx|public.quote_requests_created_at_idx",
+        "e|idx|public.quote_requests_created_at_idx",
+        "n|rel|public.quote_requests_created_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.quote_requests",
+        "n|sch|public",
+        "n|col|public.quote_requests.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quote_requests",
+        "quote_requests_status_created_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.quote_requests_status_created_at_idx",
+        "n|idx|public.quote_requests_status_created_at_idx",
+        "e|idx|public.quote_requests_status_created_at_idx",
+        "n|rel|public.quote_requests_status_created_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.quote_requests",
+        "n|sch|public",
+        "n|col|public.quote_requests.status",
+        "n|col|public.quote_requests.created_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_request_items"
+      ],
+      "writes": [
+        "s|fk|public.quote_request_items.quote_request_items_quote_request_id_quote_requests_id_fkey",
+        "n|fk|public.quote_request_items.quote_request_items_quote_request_id_quote_requests_id_fkey",
+        "e|fk|public.quote_request_items.quote_request_items_quote_request_id_quote_requests_id_fkey",
+        "n|con|public.quote_request_items.quote_request_items_quote_request_id_quote_requests_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.quote_request_items",
+        "n|sch|public",
+        "n|tbl|public.quote_requests",
+        "n|sch|public",
+        "n|col|public.quote_request_items.quote_request_id",
+        "n|col|public.quote_requests.id",
+        "e|uniqueness|public.quote_requests.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_request_items"
+      ],
+      "writes": [
+        "s|fk|public.quote_request_items.quote_request_items_product_id_products_id_fkey",
+        "n|fk|public.quote_request_items.quote_request_items_product_id_products_id_fkey",
+        "e|fk|public.quote_request_items.quote_request_items_product_id_products_id_fkey",
+        "n|con|public.quote_request_items.quote_request_items_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.quote_request_items",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.quote_request_items.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "quote_request_items",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "quote_requests",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_request_items",
+        "name": "quote_request_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_request_items",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_request_items",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_request_items",
+        "name": "product_name",
+        "type": "varchar(120)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_request_items",
+        "name": "product_slug",
+        "type": "varchar(120)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_request_items",
+        "name": "category_name",
+        "type": "varchar(60)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_requests",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_requests",
+        "name": "first_name",
+        "type": "varchar(80)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_requests",
+        "name": "last_name",
+        "type": "varchar(80)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_requests",
+        "name": "company",
+        "type": "varchar(120)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_requests",
+        "name": "email",
+        "type": "varchar(254)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_requests",
+        "name": "country",
+        "type": "varchar(2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_requests",
+        "name": "phone",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_requests",
+        "name": "imports_from_ecuador",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_requests",
+        "name": "message",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_requests",
+        "name": "status",
+        "type": "varchar(20)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'new'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_requests",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_requests",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_request_items",
+        "name": "quote_request_items_product_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_requests",
+        "name": "quote_requests_created_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_requests",
+        "name": "quote_requests_status_created_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_request_items",
+        "name": "quote_request_items_quote_request_id_quote_requests_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "quote_request_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "quote_requests",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_request_items",
+        "name": "quote_request_items_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_request_items",
+        "name": "quote_request_items_pkey",
+        "columns": [
+          "quote_request_id",
+          "position"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_requests",
+        "name": "quote_requests_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_requests",
+        "name": "quote_requests_status_check",
+        "value": "\"status\" in ('new', 'in_progress', 'closed')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

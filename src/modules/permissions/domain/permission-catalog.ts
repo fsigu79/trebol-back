@@ -126,6 +126,22 @@ export const PERMISSION_CATALOG = {
     description: 'Eliminar colores, largos de tallo y tipos de caja que ningún producto use',
   },
 
+  QUOTE_REQUESTS_READ: {
+    code: 'quote-requests.read',
+    module: 'quote-requests',
+    description: 'Ver las solicitudes de cotización del sitio',
+  },
+  QUOTE_REQUESTS_UPDATE: {
+    code: 'quote-requests.update',
+    module: 'quote-requests',
+    description: 'Cambiar el estado de las solicitudes de cotización',
+  },
+  QUOTE_REQUESTS_DELETE: {
+    code: 'quote-requests.delete',
+    module: 'quote-requests',
+    description: 'Eliminar solicitudes de cotización',
+  },
+
   SITE_CONTENT_UPDATE: {
     code: 'site-content.update',
     module: 'site-content',

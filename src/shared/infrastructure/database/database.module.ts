@@ -5,8 +5,8 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import type { Env } from '../../../config/env.js';
 
 /**
- * Conexión a PostgreSQL con Drizzle. Las migraciones se aplican como paso
- * aparte (`npm run db:migrate`), no al arrancar.
+ * Conexión a PostgreSQL con Drizzle. El esquema (schema.ts) se aplica como paso
+ * aparte (`npm run db:push`), no al arrancar.
  */
 @Module({
   imports: [

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  slugTaken,
   unknownBoxType,
   unknownCategory,
   unknownColor,
@@ -112,8 +113,27 @@ export class InMemoryProductRepository implements ProductRepository {
     return p ? this.resolve(p) : null;
   }
 
+  async findByIds(ids: string[]) {
+    return ids.flatMap((id) => {
+      const p = this.products.get(id);
+      return p ? [this.resolve(p)] : [];
+    });
+  }
+
+  async findBySlug(slug: string) {
+    const p = [...this.products.values()].find((product) => product.slug === slug);
+    return p ? this.resolve(p) : null;
+  }
+
+  /** Como el índice único de la base. */
+  private assertSlugFree(slug: string | undefined, ownId?: string) {
+    if (slug === undefined) return;
+    if ([...this.products.values()].some((p) => p.slug === slug && p.id !== ownId)) throw slugTaken();
+  }
+
   async create(content: ProductContent, options: ProductOptions) {
     this.assertOptionsExist(options);
+    this.assertSlugFree(content.slug);
     const positions = [...this.products.values()].map((p) => p.position);
     const now = new Date();
     const product: Stored = {
@@ -136,6 +156,7 @@ export class InMemoryProductRepository implements ProductRepository {
     const category =
       'categoryId' in changes ? this.categoryOf(changes.categoryId) : current.category;
     this.assertOptionsExist(options);
+    this.assertSlugFree(changes.slug, id);
     const present = Object.fromEntries(
       Object.entries(structuredClone(options)).filter(([, v]) => v !== undefined),
     );

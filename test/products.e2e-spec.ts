@@ -134,6 +134,38 @@ describe('Productos (e2e)', () => {
     expect(pub[0].imageUrl).toBe(pub[0].images[0]);
   });
 
+  it('página pública por slug: 404 si no existe; activo con foto, 200', async () => {
+    await http.get('/api/products/catalog/no-existe').expect(404);
+    const res = await http.get('/api/products/catalog/freedom-rose').expect(200);
+    expect(res.body).toMatchObject({ id, slug: 'freedom-rose', name: 'Freedom Rose', subtitle: null, specs: [] });
+    expect(res.body.images).toHaveLength(2);
+    expect((await http.get('/api/products/catalog').expect(200)).body.products[0].slug).toBe('freedom-rose');
+  });
+
+  it('slug-availability exige products.read; normaliza y excluye al propio producto', async () => {
+    await http.get('/api/products/slug-availability?slug=x').expect(401);
+    const taken = await http.get('/api/products/slug-availability').query({ slug: ' Freedom-Rose ' }).set(auth('reader')).expect(200);
+    expect(taken.body).toEqual({ slug: 'freedom-rose', valid: true, available: false });
+    const own = await http.get('/api/products/slug-availability').query({ slug: 'freedom-rose', excludeId: id }).set(auth('reader')).expect(200);
+    expect(own.body.available).toBe(true);
+    const bad = await http.get('/api/products/slug-availability').query({ slug: 'no vale' }).set(auth('reader')).expect(200);
+    expect(bad.body).toEqual({ slug: 'no vale', valid: false, available: false });
+    await http.get('/api/products/slug-availability').query({ slug: 'x', excludeId: 'no-uuid' }).set(auth('reader')).expect(400);
+  });
+
+  it('slug explícito: formato inválido 400, ocupado 409; textos y ficha en el PUT', async () => {
+    await http.post('/api/products').set(auth('admin')).send({ name: 'Otra', slug: 'con espacio' }).expect(400);
+    const conflict = await http.post('/api/products').set(auth('admin')).send({ name: 'Otra', slug: 'FREEDOM-ROSE' }).expect(409);
+    expect(conflict.body.message ?? JSON.stringify(conflict.body)).toMatch(/Ese slug ya lo usa otro producto/);
+    const res = await http
+      .put(`/api/products/${id}`)
+      .set(auth('admin'))
+      .send({ name: 'Freedom Rose', isActive: true, subtitle: 'Sub', specs: [{ label: 'Type', value: 'Standard' }] })
+      .expect(200);
+    expect(res.body).toMatchObject({ slug: 'freedom-rose', subtitle: 'Sub', description: null, specs: [{ label: 'Type', value: 'Standard' }] });
+    await http.put(`/api/products/${id}`).set(auth('admin')).send({ name: 'Freedom Rose', isActive: true, specs: [{ label: '', value: 'x' }] }).expect(400);
+  });
+
   it('reordena las fotos y cambia la principal', async () => {
     const res = await http.put(`/api/products/${id}/images/order`).set(auth('admin')).send({ ids: [imageIds[1], imageIds[0]] }).expect(200);
     expect(res.body.images.map((i: { id: string }) => i.id)).toEqual([imageIds[1], imageIds[0]]);

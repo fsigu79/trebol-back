@@ -1,5 +1,6 @@
 import {
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -205,6 +206,12 @@ export const products = pgTable(
     /** Sale en la sección "Best Sellers" del sitio (si además está activo). */
     isBestSeller: boolean('is_best_seller').notNull().default(false),
     name: varchar('name', { length: 120 }).notNull(),
+    /** URL pública del producto (`freedom-rose`). Único; se genera del nombre si no se indica. */
+    slug: varchar('slug', { length: 120 }).notNull(),
+    /** Frase corta bajo el nombre en la página del producto. */
+    subtitle: varchar('subtitle', { length: 160 }),
+    /** Texto plano (hasta 2000); párrafos separados por una línea en blanco. */
+    description: text('description'),
     /** Opcional. No se puede borrar una categoría mientras un producto la use. */
     categoryId: uuid('category_id').references(() => categories.id, { onDelete: 'restrict' }),
     ...timestamps,
@@ -212,6 +219,7 @@ export const products = pgTable(
   (t) => [
     index('products_position_idx').on(t.position),
     index('products_category_idx').on(t.categoryId),
+    uniqueIndex('products_slug_idx').on(t.slug),
   ],
 );
 
@@ -328,5 +336,83 @@ export const productBoxes = pgTable(
   (t) => [
     uniqueIndex('product_boxes_product_box_stems_idx').on(t.productId, t.boxTypeId, t.stemsPerBox),
     index('product_boxes_box_type_idx').on(t.boxTypeId),
+  ],
+);
+
+/** Ficha técnica de un producto: filas etiqueta → valor, en orden (p. ej. "Vase Life" → "up to 15 days"). */
+export const productSpecs = pgTable(
+  'product_specs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    label: varchar('label', { length: 60 }).notNull(),
+    value: varchar('value', { length: 120 }).notNull(),
+    position: integer('position').notNull(),
+  },
+  (t) => [index('product_specs_product_position_idx').on(t.productId, t.position)],
+);
+
+
+/**
+ * Solicitudes de cotización del formulario "Get Your Quote" de trebol-web.
+ * `country` es ISO 3166-1 alfa-2 y `phone` está en formato E.164 (los valida la API).
+ */
+export const quoteRequests = pgTable(
+  'quote_requests',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /**
+     * Número correlativo legible (TR-00001), único y generado por Postgres (identity): dos envíos
+     * simultáneos nunca chocan. Una sola serie para cotizaciones y mensajes de contacto.
+     */
+    number: integer('number').generatedAlwaysAsIdentity().notNull().unique(),
+    firstName: varchar('first_name', { length: 80 }).notNull(),
+    lastName: varchar('last_name', { length: 80 }).notNull(),
+    company: varchar('company', { length: 120 }),
+    email: varchar('email', { length: 254 }).notNull(), // siempre en minúsculas
+    country: varchar('country', { length: 2 }).notNull(),
+    phone: varchar('phone', { length: 16 }).notNull(),
+    importsFromEcuador: boolean('imports_from_ecuador').notNull(),
+    message: text('message'),
+    /** 'quote' (con productos) | 'contact' (sin productos), ver QUOTE_REQUEST_TYPES. */
+    type: varchar('type', { length: 20 }).$type<'quote' | 'contact'>().notNull().default('quote'),
+    /** 'new' | 'in_progress' | 'closed' (ver QUOTE_REQUEST_STATUSES). */
+    status: varchar('status', { length: 20 })
+      .$type<'new' | 'in_progress' | 'closed'>()
+      .notNull()
+      .default('new'),
+    ...timestamps,
+  },
+  (t) => [
+    check('quote_requests_status_check', sql`${t.status} in ('new', 'in_progress', 'closed')`),
+    check('quote_requests_type_check', sql`${t.type} in ('quote', 'contact')`),
+    index('quote_requests_created_at_idx').on(t.createdAt),
+    index('quote_requests_status_created_at_idx').on(t.status, t.createdAt),
+    index('quote_requests_type_created_at_idx').on(t.type, t.createdAt),
+  ],
+);
+
+/**
+ * Productos de una solicitud, en orden. Guarda nombre, slug y categoría tal como
+ * estaban al enviarla: si el producto se renombra o se borra, la solicitud se sigue leyendo igual.
+ */
+export const quoteRequestItems = pgTable(
+  'quote_request_items',
+  {
+    quoteRequestId: uuid('quote_request_id')
+      .notNull()
+      .references(() => quoteRequests.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    /** Null si el producto se borró después. */
+    productId: uuid('product_id').references(() => products.id, { onDelete: 'set null' }),
+    productName: varchar('product_name', { length: 120 }).notNull(),
+    productSlug: varchar('product_slug', { length: 120 }).notNull(),
+    categoryName: varchar('category_name', { length: 60 }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.quoteRequestId, t.position] }),
+    index('quote_request_items_product_idx').on(t.productId),
   ],
 );

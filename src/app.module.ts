@@ -15,6 +15,7 @@ import { ProductOptionsModule } from './modules/product-options/product-options.
 import { PermissionsModule } from './modules/permissions/permissions.module.js';
 import { RolesModule } from './modules/roles/roles.module.js';
 import { SiteContentModule } from './modules/site-content/site-content.module.js';
+import { QuoteRequestsModule } from './modules/quote-requests/quote-requests.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
 @Module({
@@ -47,6 +48,7 @@ import { UsersModule } from './modules/users/users.module.js';
     CategoriesModule,
     ProductOptionsModule,
     ProductsModule,
+    QuoteRequestsModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: DomainExceptionFilter }],
 })

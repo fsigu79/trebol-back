@@ -9,6 +9,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
@@ -30,8 +31,10 @@ import { RequirePermission } from '../../auth/infrastructure/require-permission.
 import { PERMISSIONS } from '../../permissions/domain/permission-catalog.js';
 import {
   AddProductImageUseCase,
+  CheckProductSlugUseCase,
   CreateProductUseCase,
   DeleteProductUseCase,
+  GetCatalogProductUseCase,
   GetProductUseCase,
   ListProductsUseCase,
   ListPublishedProductsUseCase,
@@ -43,23 +46,31 @@ import {
 } from '../application/products.use-cases.js';
 import {
   MAX_PRODUCT_IMAGE_BYTES,
+  catalogSlugSchema,
   imageIdSchema,
   productIdSchema,
   productSchema,
   reorderProductImagesSchema,
   reorderProductsSchema,
+  slugAvailabilityQuerySchema,
   type ProductBody,
   type ReorderProductImagesBody,
   type ReorderProductsBody,
+  type SlugAvailabilityQuery,
 } from './products.schemas.js';
 
-/** Productos del catálogo: GET /products/published es público (trebol-web); el resto, para el admin. */
+/**
+ * Productos del catálogo: GET /products/published, /products/catalog y /products/catalog/:slug
+ * son públicos (trebol-web); el resto, para el admin.
+ */
 @ApiTags('Productos')
 @Controller('products')
 export class ProductsController {
   constructor(
     private readonly published: ListPublishedProductsUseCase,
     private readonly catalog: ListCatalogProductsUseCase,
+    private readonly catalogProduct: GetCatalogProductUseCase,
+    private readonly slugAvailability: CheckProductSlugUseCase,
     private readonly listAll: ListProductsUseCase,
     private readonly getOne: GetProductUseCase,
     private readonly createProduct: CreateProductUseCase,
@@ -86,6 +97,28 @@ export class ProductsController {
     return { products: await this.catalog.execute() };
   }
 
+  @ApiOperation({
+    summary:
+      'Página de un producto del sitio por su slug: textos, ficha, galería y opciones activas (público; 404 si no está activo o no tiene foto)',
+  })
+  @Public()
+  @Get('catalog/:slug')
+  oneInCatalog(@Param('slug', { schema: catalogSlugSchema }) slug: string) {
+    return this.catalogProduct.execute(slug);
+  }
+
+  // Va antes de ':id' para que "slug-availability" no se tome como un id.
+  @ApiOperation({
+    summary:
+      'Verifica un slug mientras se escribe: lo normaliza y dice si es válido y si está libre (excludeId = el producto que se edita)',
+  })
+  @ApiBearerAuth()
+  @RequirePermission(PERMISSIONS.PRODUCTS_READ)
+  @Get('slug-availability')
+  checkSlug(@Query({ schema: slugAvailabilityQuerySchema }) query: SlugAvailabilityQuery) {
+    return this.slugAvailability.execute(query.slug, query.excludeId);
+  }
+
   @ApiOperation({ summary: 'Todos los productos, activos e inactivos, en orden' })
   @ApiBearerAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_READ)
@@ -110,7 +143,10 @@ export class ProductsController {
     return this.getOne.execute(id);
   }
 
-  @ApiOperation({ summary: 'Crea un producto al final, sin fotos (por eso inactivo)' })
+  @ApiOperation({
+    summary:
+      'Crea un producto al final, sin fotos (por eso inactivo). Sin slug, se genera del nombre; un slug ocupado da 409',
+  })
   @ApiBearerAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_CREATE)
   @Post()
@@ -118,7 +154,10 @@ export class ProductsController {
     return this.createProduct.execute(body);
   }
 
-  @ApiOperation({ summary: 'Edita nombre, categoría y si está activo (activo exige al menos una foto)' })
+  @ApiOperation({
+    summary:
+      'Edita el producto (activo exige al menos una foto). Slug, textos, ficha y listas ausentes se conservan; un slug ocupado da 409',
+  })
   @ApiBearerAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_UPDATE)
   @Put(':id')

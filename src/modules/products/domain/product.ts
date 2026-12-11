@@ -1,4 +1,4 @@
-import { BusinessRuleError } from '../../../shared/domain/domain.error.js';
+import { BusinessRuleError, ConflictError } from '../../../shared/domain/domain.error.js';
 
 /**
  * Producto del catálogo general: nombre, estado, categoría y sus fotos (la primera es la principal).
@@ -12,6 +12,18 @@ export interface ProductContent {
   isBestSeller: boolean;
   /** Categoría asignada, o null si no tiene. */
   categoryId: string | null;
+  /** Identificador de la URL pública (`/products/<slug>`), único. Ver `slugify` y `SLUG_PATTERN`. */
+  slug: string;
+  /** Frase corta bajo el nombre en la página del producto. */
+  subtitle: string | null;
+  /** Texto plano; los párrafos se separan con una línea en blanco. */
+  description: string | null;
+}
+
+/** Una fila de la ficha técnica (p. ej. "Vase Life" → "up to 15 days with proper care"). */
+export interface ProductSpec {
+  label: string;
+  value: string;
 }
 
 /** Una caja en que se vende el producto: tipo de caja + tallos por caja. */
@@ -20,21 +32,29 @@ export interface ProductBoxInput {
   stemsPerBox: number;
 }
 
-/** Configuración del producto: colores, largos de tallo y cajas, cada lista en orden. */
+/** Configuración del producto: colores, largos de tallo, cajas y ficha técnica, cada lista en orden. */
 export interface ProductOptions {
   colorIds: string[];
   stemLengthIds: string[];
   boxes: ProductBoxInput[];
+  specs: ProductSpec[];
 }
+
+/** Textos de la página del producto. */
+export type ProductDetails = Pick<ProductContent, 'slug' | 'subtitle' | 'description'>;
 
 /**
  * Lo que llega al crear o editar: sin categoría equivale a "sin categoría".
- * Las listas de opciones ausentes valen [] al crear y "dejar como está" al editar.
+ * Las listas de opciones, el slug, el subtítulo y la descripción ausentes valen
+ * [] / generado / null al crear y "dejar como está" al editar.
  */
-export type ProductInput = Omit<ProductContent, 'categoryId' | 'isBestSeller'> &
+export type ProductInput = Pick<ProductContent, 'name' | 'isActive'> &
   Partial<ProductOptions> & {
     categoryId?: string | null;
     isBestSeller?: boolean;
+    slug?: string;
+    subtitle?: string | null;
+    description?: string | null;
   };
 
 export interface ProductCategory {
@@ -87,14 +107,98 @@ export interface Product extends ProductContent {
   colors: ProductColor[];
   stemLengths: ProductStemLength[];
   boxes: ProductBox[];
+  specs: ProductSpec[];
   createdAt: Date;
   updatedAt: Date;
 }
 
 export const MAX_PRODUCT_IMAGES = 8;
 export const MAX_PRODUCT_NAME = 120;
+export const MAX_PRODUCT_SLUG = 120;
+export const MAX_PRODUCT_SUBTITLE = 160;
+export const MAX_PRODUCT_DESCRIPTION = 2000;
+export const MAX_PRODUCT_SPECS = 20;
+export const MAX_SPEC_LABEL = 60;
+export const MAX_SPEC_VALUE = 120;
 
-export function normalizeProductContent(input: ProductInput): ProductContent {
+/** Minúsculas, números y guiones simples entre palabras: `freedom-rose`. */
+export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** Si el nombre no deja ninguna letra ni número. */
+const FALLBACK_SLUG = 'producto';
+
+/**
+ * Slug a partir de un texto (la misma regla en admin, web y la migración que llenó los existentes):
+ * minúsculas, sin tildes, '&' → ' and ', lo que no sea letra o número → '-', sin guiones en los extremos.
+ * Puede devolver '' si el texto no tiene letras ni números.
+ */
+export function slugify(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, MAX_PRODUCT_SLUG)
+    .replace(/-+$/, '');
+}
+
+/** Como llega del admin: se recorta y pasa a minúsculas antes de validar el formato. */
+export const normalizeSlug = (slug: string) => slug.trim().toLowerCase();
+
+export const isValidSlug = (slug: string) =>
+  slug.length >= 1 && slug.length <= MAX_PRODUCT_SLUG && SLUG_PATTERN.test(slug);
+
+export function assertValidSlug(slug: string): void {
+  if (!isValidSlug(slug)) {
+    throw new BusinessRuleError(
+      `El slug solo admite minúsculas, números y guiones entre palabras (hasta ${MAX_PRODUCT_SLUG} caracteres).`,
+    );
+  }
+}
+
+/** Base del slug generado desde el nombre. */
+export const slugBaseFor = (name: string) => slugify(name) || FALLBACK_SLUG;
+
+/** Candidato número `n` (1 = la base; luego base-2, base-3…), recortando la base para no pasar el máximo. */
+export function slugCandidate(base: string, n: number): string {
+  if (n <= 1) return base;
+  const suffix = `-${n}`;
+  return `${base.slice(0, MAX_PRODUCT_SLUG - suffix.length).replace(/-+$/, '')}${suffix}`;
+}
+
+export const slugTaken = () => new ConflictError('Ese slug ya lo usa otro producto.');
+
+/** Recorta; vacío equivale a null. */
+function optionalText(value: string | null, max: number, label: string): string | null {
+  const text = value?.replace(/\r\n?/g, '\n').trim() ?? '';
+  if (!text) return null;
+  if (text.length > max) throw new BusinessRuleError(`${label} admite hasta ${max} caracteres`);
+  return text;
+}
+
+/**
+ * Solo los campos que llegaron (los ausentes quedan fuera: "no cambiar").
+ * El slug se normaliza y se valida; su disponibilidad la decide el caso de uso.
+ */
+export function normalizeProductDetails(input: ProductInput): Partial<ProductDetails> {
+  const details: Partial<ProductDetails> = {};
+  if (input.slug !== undefined) {
+    details.slug = normalizeSlug(input.slug);
+    assertValidSlug(details.slug);
+  }
+  if (input.subtitle !== undefined) {
+    details.subtitle = optionalText(input.subtitle, MAX_PRODUCT_SUBTITLE, 'El subtítulo');
+  }
+  if (input.description !== undefined) {
+    details.description = optionalText(input.description, MAX_PRODUCT_DESCRIPTION, 'La descripción');
+  }
+  return details;
+}
+
+export function normalizeProductContent(
+  input: ProductInput,
+): Pick<ProductContent, 'name' | 'isActive' | 'isBestSeller' | 'categoryId'> {
   const name = input.name.trim();
   if (!name) throw new BusinessRuleError('El nombre es obligatorio');
   if (name.length > MAX_PRODUCT_NAME) {
@@ -138,7 +242,26 @@ export function normalizeProductOptions(input: Partial<ProductOptions>): Partial
     );
     options.boxes = input.boxes.map((b) => ({ boxTypeId: b.boxTypeId, stemsPerBox: b.stemsPerBox }));
   }
+  if (input.specs) options.specs = normalizeSpecs(input.specs);
   return options;
+}
+
+/** Filas recortadas, en orden; etiqueta y valor obligatorios. */
+function normalizeSpecs(specs: readonly ProductSpec[]): ProductSpec[] {
+  if (specs.length > MAX_PRODUCT_SPECS) {
+    throw new BusinessRuleError(`La ficha técnica admite hasta ${MAX_PRODUCT_SPECS} filas.`);
+  }
+  return specs.map((spec) => {
+    const label = spec.label.trim();
+    const value = spec.value.trim();
+    if (!label || label.length > MAX_SPEC_LABEL) {
+      throw new BusinessRuleError(`Cada fila de la ficha necesita un nombre de hasta ${MAX_SPEC_LABEL} caracteres.`);
+    }
+    if (!value || value.length > MAX_SPEC_VALUE) {
+      throw new BusinessRuleError(`Cada fila de la ficha necesita un valor de hasta ${MAX_SPEC_VALUE} caracteres.`);
+    }
+    return { label, value };
+  });
 }
 
 export const boxKey = (box: ProductBoxInput) => `${box.boxTypeId}:${box.stemsPerBox}`;
