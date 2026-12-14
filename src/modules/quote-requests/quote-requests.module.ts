@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ProductsModule } from '../products/products.module.js';
 import {
   DeleteQuoteRequestUseCase,
+  GetQuoteRequestStatsUseCase,
   GetQuoteRequestUseCase,
   ListQuoteRequestsUseCase,
   SubmitQuoteRequestUseCase,
@@ -24,6 +25,7 @@ import { QuoteRequestsController } from './infrastructure/quote-requests.control
     SubmitQuoteRequestUseCase,
     ListQuoteRequestsUseCase,
     GetQuoteRequestUseCase,
+    GetQuoteRequestStatsUseCase,
     UpdateQuoteRequestStatusUseCase,
     DeleteQuoteRequestUseCase,
   ],

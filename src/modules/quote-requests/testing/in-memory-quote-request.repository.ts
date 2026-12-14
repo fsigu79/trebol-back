@@ -16,6 +16,11 @@ import type {
   QuoteRequestRepository,
 } from '../domain/quote-request.repository.js';
 import type { ProductCatalog, QuotableProduct } from '../domain/product-catalog.port.js';
+import {
+  monthKey,
+  type QuoteRequestActivity,
+  type QuoteRequestActivityQuery,
+} from '../domain/quote-request-stats.js';
 
 /** Para pruebas (unitarias y e2e): mismo contrato que el repositorio Drizzle. */
 export class InMemoryQuoteRequestRepository implements QuoteRequestRepository {
@@ -75,6 +80,47 @@ export class InMemoryQuoteRequestRepository implements QuoteRequestRepository {
 
   async delete(id: string) {
     return this.quotes.delete(id);
+  }
+
+  async activity({ fromMonth, timeZone, limit }: QuoteRequestActivityQuery): Promise<QuoteRequestActivity> {
+    const inWindow = [...this.quotes.values()]
+      .map((q) => ({ q, month: monthKey(q.createdAt, timeZone) }))
+      .filter(({ month }) => month >= fromMonth);
+    const tally = <K>(keys: K[]) => {
+      const counts = new Map<K, number>();
+      for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
+      return counts;
+    };
+    const byMonth = [...tally(inWindow.map(({ q, month }) => `${month}|${q.type}`))].map(([key, requests]) => {
+      const [month, type] = key.split('|') as [string, QuoteRequest['type']];
+      return { month, type, requests };
+    });
+    // Por producto: en cuántas solicitudes aparece (una vez por solicitud), con su último nombre.
+    const names = new Map<string, string>();
+    const productKeys: string[] = [];
+    for (const { q } of [...inWindow].sort((a, b) => a.q.createdAt.getTime() - b.q.createdAt.getTime())) {
+      if (q.type !== 'quote') continue;
+      for (const id of new Set(q.items.flatMap((i) => (i.productId ? [i.productId] : [])))) {
+        productKeys.push(id);
+        names.set(id, q.items.find((i) => i.productId === id)!.productName);
+      }
+    }
+    const byCount = <T extends { requests: number }>(a: T, b: T) => b.requests - a.requests;
+    return {
+      byMonth,
+      topProducts: [...tally(productKeys)]
+        .map(([productId, requests]) => ({ productId, name: names.get(productId)!, requests }))
+        .sort(byCount)
+        .slice(0, limit),
+      topCountries: [...tally(inWindow.map(({ q }) => q.country))]
+        .map(([country, requests]) => ({ country, requests }))
+        .sort(byCount)
+        .slice(0, limit),
+      importsFromEcuador: {
+        yes: inWindow.filter(({ q }) => q.importsFromEcuador).length,
+        no: inWindow.filter(({ q }) => !q.importsFromEcuador).length,
+      },
+    };
   }
 }
 

@@ -8,6 +8,7 @@ import type {
   QuoteRequestType,
   QuoteRequestTypeCounts,
 } from './quote-request.js';
+import type { QuoteRequestActivity, QuoteRequestActivityQuery } from './quote-request-stats.js';
 
 export interface QuoteRequestQuery {
   /** Sin estado: todas. */
@@ -40,6 +41,8 @@ export interface QuoteRequestRepository {
   updateStatus(id: string, status: QuoteRequestStatus): Promise<QuoteRequest | null>;
   /** False si no existía. Sus productos se borran en cascada. */
   delete(id: string): Promise<boolean>;
+  /** Totales por mes y tipo, productos y países más pedidos, desde `fromMonth`. */
+  activity(query: QuoteRequestActivityQuery): Promise<QuoteRequestActivity>;
 }
 
 export const QUOTE_REQUEST_REPOSITORY = Symbol('QUOTE_REQUEST_REPOSITORY');

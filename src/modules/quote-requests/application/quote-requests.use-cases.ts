@@ -23,6 +23,14 @@ import {
   type QuoteRequestRepository,
 } from '../domain/quote-request.repository.js';
 import { PRODUCT_CATALOG, type ProductCatalog } from '../domain/product-catalog.port.js';
+import {
+  STATS_MONTHS,
+  STATS_TIME_ZONE,
+  STATS_TOP_LIMIT,
+  lastMonths,
+  toStats,
+  type QuoteRequestStats,
+} from '../domain/quote-request-stats.js';
 
 /** Lo que envía el formulario del sitio: tipo, contacto, productos elegidos y el campo trampa. */
 export interface QuoteRequestInput extends QuoteRequestContact {
@@ -150,5 +158,21 @@ export class DeleteQuoteRequestUseCase {
 
   async execute(id: string): Promise<void> {
     if (!(await this.quotes.delete(id))) throw quoteRequestNotFound();
+  }
+}
+
+/** Resumen para el dashboard del admin: últimos meses, productos y países que más piden. */
+@Injectable()
+export class GetQuoteRequestStatsUseCase {
+  constructor(@Inject(QUOTE_REQUEST_REPOSITORY) private readonly quotes: QuoteRequestRepository) {}
+
+  async execute(now: Date = new Date()): Promise<QuoteRequestStats> {
+    const months = lastMonths(now, STATS_MONTHS, STATS_TIME_ZONE);
+    const activity = await this.quotes.activity({
+      fromMonth: months[0],
+      timeZone: STATS_TIME_ZONE,
+      limit: STATS_TOP_LIMIT,
+    });
+    return toStats(months, activity);
   }
 }

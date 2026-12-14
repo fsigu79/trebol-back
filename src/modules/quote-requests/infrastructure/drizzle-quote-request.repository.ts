@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, count, countDistinct, desc, eq, isNotNull, sql } from 'drizzle-orm';
 import type { Database } from '../../../shared/infrastructure/database/database.js';
 import {
   quoteRequestItems,
@@ -23,6 +23,10 @@ import type {
   QuoteRequestQuery,
   QuoteRequestRepository,
 } from '../domain/quote-request.repository.js';
+import type {
+  QuoteRequestActivity,
+  QuoteRequestActivityQuery,
+} from '../domain/quote-request-stats.js';
 
 type QuoteRow = typeof quoteRequests.$inferSelect;
 
@@ -115,6 +119,55 @@ export class DrizzleQuoteRequestRepository implements QuoteRequestRepository {
       .where(eq(quoteRequests.id, id))
       .returning({ id: quoteRequests.id });
     return !!row;
+  }
+
+  async activity({ fromMonth, timeZone, limit }: QuoteRequestActivityQuery): Promise<QuoteRequestActivity> {
+    // Mes en la hora del negocio. Se agrupa por posición (group by 1, 2) porque la zona va como
+    // parámetro y Postgres no reconoce dos expresiones parametrizadas como la misma.
+    const month = sql<string>`to_char(${quoteRequests.createdAt} at time zone ${timeZone}, 'YYYY-MM')`;
+    const inWindow = sql`to_char(${quoteRequests.createdAt} at time zone ${timeZone}, 'YYYY-MM') >= ${fromMonth}`;
+    const requests = count();
+    const [byMonth, topProducts, topCountries, importers] = await Promise.all([
+      this.db
+        .select({ month, type: quoteRequests.type, requests })
+        .from(quoteRequests)
+        .where(inWindow)
+        .groupBy(sql`1`, sql`2`),
+      this.db
+        .select({
+          productId: sql<string>`${quoteRequestItems.productId}`,
+          // El nombre de la solicitud más reciente que lo pidió.
+          name: sql<string>`(array_agg(${quoteRequestItems.productName} order by ${quoteRequests.createdAt} desc))[1]`,
+          requests: countDistinct(quoteRequestItems.quoteRequestId),
+        })
+        .from(quoteRequestItems)
+        .innerJoin(quoteRequests, eq(quoteRequestItems.quoteRequestId, quoteRequests.id))
+        .where(and(inWindow, eq(quoteRequests.type, 'quote'), isNotNull(quoteRequestItems.productId)))
+        .groupBy(quoteRequestItems.productId)
+        .orderBy(desc(countDistinct(quoteRequestItems.quoteRequestId)), asc(quoteRequestItems.productId))
+        .limit(limit),
+      this.db
+        .select({ country: quoteRequests.country, requests })
+        .from(quoteRequests)
+        .where(inWindow)
+        .groupBy(quoteRequests.country)
+        .orderBy(desc(requests), asc(quoteRequests.country))
+        .limit(limit),
+      this.db
+        .select({ imports: quoteRequests.importsFromEcuador, requests })
+        .from(quoteRequests)
+        .where(inWindow)
+        .groupBy(quoteRequests.importsFromEcuador),
+    ]);
+    return {
+      byMonth,
+      topProducts,
+      topCountries,
+      importsFromEcuador: {
+        yes: importers.find((r) => r.imports)?.requests ?? 0,
+        no: importers.find((r) => !r.imports)?.requests ?? 0,
+      },
+    };
   }
 }
 

@@ -6,6 +6,7 @@ import { RequirePermission } from '../../auth/infrastructure/require-permission.
 import { PERMISSIONS } from '../../permissions/domain/permission-catalog.js';
 import {
   DeleteQuoteRequestUseCase,
+  GetQuoteRequestStatsUseCase,
   GetQuoteRequestUseCase,
   ListQuoteRequestsUseCase,
   SubmitQuoteRequestUseCase,
@@ -37,6 +38,7 @@ export class QuoteRequestsController {
     private readonly submitQuote: SubmitQuoteRequestUseCase,
     private readonly listAll: ListQuoteRequestsUseCase,
     private readonly getOne: GetQuoteRequestUseCase,
+    private readonly getStats: GetQuoteRequestStatsUseCase,
     private readonly updateStatus: UpdateQuoteRequestStatusUseCase,
     private readonly deleteQuote: DeleteQuoteRequestUseCase,
   ) {}
@@ -61,6 +63,17 @@ export class QuoteRequestsController {
   @Get()
   list(@Query({ schema: listQuoteRequestsQuerySchema }) query: ListQuoteRequestsQuery) {
     return this.listAll.execute(query);
+  }
+
+  @ApiOperation({
+    summary:
+      'Resumen para el dashboard: solicitudes por mes y tipo de los últimos 6 meses (hora de Ecuador, con ceros), los 5 productos más cotizados, los 5 países que más escriben y cuántos ya importan de Ecuador',
+  })
+  @ApiCookieAuth()
+  @RequirePermission(PERMISSIONS.QUOTE_REQUESTS_READ)
+  @Get('stats')
+  stats() {
+    return this.getStats.execute();
   }
 
   @ApiOperation({ summary: 'Una solicitud de cotización con sus productos' })

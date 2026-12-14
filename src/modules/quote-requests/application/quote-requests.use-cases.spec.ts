@@ -6,6 +6,7 @@ import {
 } from '../testing/in-memory-quote-request.repository.js';
 import {
   DeleteQuoteRequestUseCase,
+  GetQuoteRequestStatsUseCase,
   GetQuoteRequestUseCase,
   ListQuoteRequestsUseCase,
   SubmitQuoteRequestUseCase,
@@ -31,6 +32,7 @@ function setup() {
     get: new GetQuoteRequestUseCase(repo),
     setStatus: new UpdateQuoteRequestStatusUseCase(repo),
     remove: new DeleteQuoteRequestUseCase(repo),
+    stats: new GetQuoteRequestStatsUseCase(repo),
   };
 }
 
@@ -185,5 +187,32 @@ describe('Solicitudes de cotización', () => {
     await expect(get.execute(id)).rejects.toThrow(NotFoundError);
     await expect(setStatus.execute(id, 'closed')).rejects.toThrow(NotFoundError);
     await expect(remove.execute(id)).rejects.toThrow(NotFoundError);
+  });
+  it('resumen del dashboard: 6 meses con ceros, productos y países más pedidos, importadores', async () => {
+    const { repo, submit, stats } = setup();
+    const at = async (iso: string, over: Partial<QuoteRequestInput>) => {
+      repo.now = () => new Date(iso);
+      await submit.execute(input(over));
+    };
+    await at('2026-06-15T12:00:00Z', { productIds: [ROSE] }); // fuera de la ventana
+    await at('2026-10-02T12:00:00Z', { productIds: [ROSE, MIX] });
+    await at('2026-12-01T12:00:00Z', { productIds: [ROSE], country: 'NL', importsFromEcuador: false });
+    await at('2026-12-05T12:00:00Z', { type: 'contact', productIds: [], country: 'NL' });
+
+    const result = await stats.execute(new Date('2026-12-14T12:00:00Z'));
+    expect(result.months.map((m) => m.month)).toEqual([
+      '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12',
+    ]);
+    expect(result.months.at(-1)).toEqual({ month: '2026-12', quote: 1, contact: 1 });
+    expect(result.months[0]).toEqual({ month: '2026-07', quote: 0, contact: 0 });
+    expect(result.topProducts).toEqual([
+      { productId: ROSE, name: 'Freedom Rose', requests: 2 },
+      { productId: MIX, name: 'Mix Box', requests: 1 },
+    ]);
+    expect(result.topCountries).toEqual([
+      { country: 'NL', requests: 2 },
+      { country: 'US', requests: 1 },
+    ]);
+    expect(result.importsFromEcuador).toEqual({ yes: 2, no: 1 });
   });
 });
