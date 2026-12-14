@@ -3,6 +3,11 @@ import { MAX_HERO_SLIDES } from '../domain/hero-slide.js';
 import { MAX_PRODUCT_LINES } from '../domain/product-line.js';
 import { MAX_CERTIFICATIONS } from '../domain/certifications-section.js';
 import { MAX_HOW_TO_BUY_PATHS } from '../domain/how-to-buy-section.js';
+import {
+  LEGAL_DOCUMENT_KINDS,
+  LEGAL_LIMITS,
+  MAX_LEGAL_SECTIONS,
+} from '../domain/legal-document.js';
 
 const ctaSchema = z.strictObject({
   label: z.string().trim().min(1, 'El texto del botón es obligatorio').max(40),
@@ -35,7 +40,12 @@ export const MAX_HERO_IMAGE_BYTES = 5 * 1024 * 1024;
 export const productLineSchema = z.strictObject({
   name: z.string().trim().min(1, 'El nombre es obligatorio').max(60),
   href: z.string().trim().min(1, 'El enlace es obligatorio').max(500),
-  linkLabel: z.string().trim().min(1, 'El texto del enlace es obligatorio').max(40).default('View products'),
+  linkLabel: z
+    .string()
+    .trim()
+    .min(1, 'El texto del enlace es obligatorio')
+    .max(40)
+    .default('View products'),
   isActive: z.boolean().default(true),
 });
 export type ProductLineBody = z.infer<typeof productLineSchema>;
@@ -76,7 +86,9 @@ export const certificationsSectionSchema = z.strictObject({
     .min(1, 'Agrega al menos una certificación')
     .max(MAX_CERTIFICATIONS),
 });
-export type CertificationsSectionBody = z.infer<typeof certificationsSectionSchema>;
+export type CertificationsSectionBody = z.infer<
+  typeof certificationsSectionSchema
+>;
 
 /** PUT de "How to buy". La forma segura del enlace la valida el dominio. */
 export const howToBuySectionSchema = z.strictObject({
@@ -86,11 +98,53 @@ export const howToBuySectionSchema = z.strictObject({
   items: z
     .array(
       z.strictObject({
-        title: z.string().trim().min(1, 'El título del camino es obligatorio').max(80),
-        text: z.string().trim().min(1, 'El texto del camino es obligatorio').max(400),
+        title: z
+          .string()
+          .trim()
+          .min(1, 'El título del camino es obligatorio')
+          .max(80),
+        text: z
+          .string()
+          .trim()
+          .min(1, 'El texto del camino es obligatorio')
+          .max(400),
       }),
     )
     .min(1, 'Agrega al menos un camino')
     .max(MAX_HOW_TO_BUY_PATHS),
 });
 export type HowToBuySectionBody = z.infer<typeof howToBuySectionSchema>;
+
+/** "Página web › Legal": documento legal (banner, fecha y secciones). */
+export const legalDocumentKindSchema = z.enum(LEGAL_DOCUMENT_KINDS);
+export const legalDocumentSchema = z.strictObject({
+  title: z
+    .string()
+    .trim()
+    .min(1, 'El título es obligatorio')
+    .max(LEGAL_LIMITS.title),
+  subtitle: z.string().trim().max(LEGAL_LIMITS.subtitle),
+  lastUpdated: z
+    .string()
+    .trim()
+    .min(1, 'La fecha de actualización es obligatoria')
+    .max(LEGAL_LIMITS.lastUpdated),
+  sections: z
+    .array(
+      z.strictObject({
+        title: z
+          .string()
+          .trim()
+          .min(1, 'El título de la sección es obligatorio')
+          .max(LEGAL_LIMITS.sectionTitle),
+        body: z
+          .string()
+          .trim()
+          .min(1, 'El texto de la sección es obligatorio')
+          .max(LEGAL_LIMITS.sectionBody),
+      }),
+    )
+    .min(1, 'Agrega al menos una sección')
+    .max(MAX_LEGAL_SECTIONS),
+});
+export type LegalDocumentBody = z.infer<typeof legalDocumentSchema>;

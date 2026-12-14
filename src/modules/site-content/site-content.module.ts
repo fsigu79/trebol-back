@@ -63,10 +63,18 @@ import { DrizzleOriginSectionRepository } from './infrastructure/drizzle-origin-
 import { OriginSectionController } from './infrastructure/origin-section.controller.js';
 import { HeroSlidesController } from './infrastructure/hero-slides.controller.js';
 import { ProductLinesController } from './infrastructure/product-lines.controller.js';
+import {
+  GetLegalDocumentUseCase,
+  UpdateLegalDocumentUseCase,
+} from './application/legal-documents.use-cases.js';
+import { LEGAL_DOCUMENT_REPOSITORY } from './domain/legal-document.repository.js';
+import { DrizzleLegalDocumentRepository } from './infrastructure/drizzle-legal-document.repository.js';
+import { LegalDocumentsController } from './infrastructure/legal-documents.controller.js';
 
 /**
  * Contenido editable del sitio web (trebol-web), por sección.
  * Home: hero (carrusel de slides), product lines (grilla de 4 tarjetas), Our Origin, certificaciones y How to buy.
+ * Legal: política de privacidad y términos de uso.
  */
 @Module({
   imports: [MediaStorageModule],
@@ -76,6 +84,7 @@ import { ProductLinesController } from './infrastructure/product-lines.controlle
     OriginSectionController,
     CertificationsSectionController,
     HowToBuySectionController,
+    LegalDocumentsController,
   ],
   providers: [
     { provide: HERO_SLIDE_REPOSITORY, useClass: DrizzleHeroSlideRepository },
@@ -89,8 +98,14 @@ import { ProductLinesController } from './infrastructure/product-lines.controlle
     RemoveHeroSlideImageUseCase,
     ReorderHeroSlidesUseCase,
 
-    { provide: PRODUCT_LINE_REPOSITORY, useClass: DrizzleProductLineRepository },
-    { provide: PRODUCT_LINES_HEADER_REPOSITORY, useClass: DrizzleProductLinesHeaderRepository },
+    {
+      provide: PRODUCT_LINE_REPOSITORY,
+      useClass: DrizzleProductLineRepository,
+    },
+    {
+      provide: PRODUCT_LINES_HEADER_REPOSITORY,
+      useClass: DrizzleProductLinesHeaderRepository,
+    },
     GetPublishedProductLinesUseCase,
     GetProductLinesHeaderUseCase,
     UpdateProductLinesHeaderUseCase,
@@ -103,7 +118,10 @@ import { ProductLinesController } from './infrastructure/product-lines.controlle
     RemoveProductLineImageUseCase,
     ReorderProductLinesUseCase,
 
-    { provide: ORIGIN_SECTION_REPOSITORY, useClass: DrizzleOriginSectionRepository },
+    {
+      provide: ORIGIN_SECTION_REPOSITORY,
+      useClass: DrizzleOriginSectionRepository,
+    },
     GetOriginSectionUseCase,
     UpdateOriginSectionUseCase,
     SetOriginImageUseCase,
@@ -118,11 +136,21 @@ import { ProductLinesController } from './infrastructure/product-lines.controlle
     SetCertificationsImageUseCase,
     RemoveCertificationsImageUseCase,
 
-    { provide: HOW_TO_BUY_SECTION_REPOSITORY, useClass: DrizzleHowToBuySectionRepository },
+    {
+      provide: HOW_TO_BUY_SECTION_REPOSITORY,
+      useClass: DrizzleHowToBuySectionRepository,
+    },
     GetHowToBuySectionUseCase,
     UpdateHowToBuySectionUseCase,
     SetHowToBuyImageUseCase,
     RemoveHowToBuyImageUseCase,
+
+    {
+      provide: LEGAL_DOCUMENT_REPOSITORY,
+      useClass: DrizzleLegalDocumentRepository,
+    },
+    GetLegalDocumentUseCase,
+    UpdateLegalDocumentUseCase,
   ],
 })
 export class SiteContentModule {}

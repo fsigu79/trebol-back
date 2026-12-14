@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableName, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../../../shared/infrastructure/database/database.js';
 import {
   foreignKeyViolation,
@@ -327,20 +327,19 @@ function flatten(row: {
 
 /**
  * La categoría u opción elegida no existe (o se borró mientras se editaba el producto):
- * la clave foránea lo rechaza y aquí se traduce según la columna de la restricción.
+ * la clave foránea lo rechaza y aquí se traduce según la tabla donde se escribía.
  * Si otro producto tomó el slug a la vez (carrera con la verificación previa), el índice único responde.
  */
 async function withReferenceCheck<T>(write: () => Promise<T>): Promise<T> {
   try {
     return await write();
   } catch (error) {
-    if (uniqueViolation(error)?.constraint === 'products_slug_idx') throw slugTaken();
+    if (uniqueViolation(error)?.constraint === 'pro_slug_idx') throw slugTaken();
     const fk = foreignKeyViolation(error);
     if (!fk) throw error;
-    const constraint = fk.constraint ?? '';
-    if (constraint.includes('color_id')) throw unknownColor();
-    if (constraint.includes('stem_length_id')) throw unknownStemLength();
-    if (constraint.includes('box_type_id')) throw unknownBoxType();
+    if (fk.table === getTableName(productColors)) throw unknownColor();
+    if (fk.table === getTableName(productStemLengths)) throw unknownStemLength();
+    if (fk.table === getTableName(productBoxes)) throw unknownBoxType();
     throw unknownCategory();
   }
 }

@@ -28,8 +28,8 @@ try {
       .onConflictDoUpdate({
         target: permissions.code,
         set: {
-          module: sql`excluded.module`,
-          description: sql`excluded.description`,
+          module: sql`excluded.per_module`,
+          description: sql`excluded.per_description`,
         },
       });
     const removed = await tx
