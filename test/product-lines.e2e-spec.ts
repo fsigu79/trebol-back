@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
-import { TokenService } from '@nestjs/authentication';
+import { SessionService } from '@nestjs/authentication';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { AuthUser } from '../src/modules/auth/domain/auth-user.js';
@@ -19,17 +19,15 @@ const storageRoot = mkdtempSync(join(tmpdir(), 'trebol-e2e-lines-'));
 Object.assign(process.env, {
   NODE_ENV: 'test',
   DATABASE_URL: 'postgresql://e2e:e2e@127.0.0.1:1/e2e', // nunca se usa: no hay consultas reales
-  JWT_SECRET: 'e2e-secret-de-al-menos-treinta-y-dos-caracteres',
   APP_URL: 'http://api.test',
   STORAGE_ROOT: storageRoot,
-  AUTH_DEV_BYPASS: 'false', // las pruebas de permisos no deben heredar el acceso directo del .env
 });
 
 const { AppModule } = await import('../src/app.module.js');
 const { configureApp } = await import('../src/app.setup.js');
 const { AUTH_USER_REPOSITORY } = await import('../src/modules/auth/domain/auth-user.repository.js');
-const { DrizzleRefreshTokenStore } = await import(
-  '../src/modules/auth/infrastructure/drizzle-refresh-token.store.js'
+const { DrizzleSessionStore } = await import(
+  '../src/modules/auth/infrastructure/drizzle-session.store.js'
 );
 const { PRODUCT_LINE_REPOSITORY, PRODUCT_LINES_HEADER_REPOSITORY } = await import(
   '../src/modules/site-content/domain/product-line.repository.js'
@@ -69,7 +67,7 @@ describe('Product lines del home (e2e)', () => {
   const token: Record<string, string> = {};
   const BASE = '/api/site/home/product-lines';
   const body = (name: string, isActive = true) => ({ name, href: '/catalog', linkLabel: 'View products', isActive });
-  const auth = (who: string) => ({ Authorization: `Bearer ${token[who]}` });
+  const auth = (who: string) => ({ Cookie: token[who] });
   const ids: string[] = [];
 
   beforeAll(async () => {
@@ -82,16 +80,16 @@ describe('Product lines del home (e2e)', () => {
       .useValue({
         findActiveById: async (id: string) => Object.values(USERS).find((u) => u.id === id) ?? null,
       })
-      .overrideProvider(DrizzleRefreshTokenStore)
+      .overrideProvider(DrizzleSessionStore)
       .useValue({})
       .compile();
     app = moduleRef.createNestApplication({ logger: false });
     configureApp(app);
     await app.init();
     http = request(app.getHttpServer());
-    const tokens = app.get(TokenService);
+    const sessions = app.get(SessionService);
     for (const [name, user] of Object.entries(USERS)) {
-      token[name] = (await tokens.issue(user.id, { method: 'password' })).accessToken;
+      token[name] = (await sessions.create(user.id)).cookie.split(';')[0];
     }
   });
 

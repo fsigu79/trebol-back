@@ -23,10 +23,12 @@ import {
   uniqueViolation,
 } from '../../../shared/infrastructure/database/pg-errors.js';
 import {
+  rolePermissions,
   roles,
   userRoles,
   users,
 } from '../../../shared/infrastructure/database/schema.js';
+import type { RoleGrant } from '../../permissions/domain/access-rules.js';
 import type { NewUser, User, UserChanges, UserFilter } from '../domain/user.js';
 import type { UserRepository } from '../domain/user.repository.js';
 
@@ -173,6 +175,23 @@ export class DrizzleUserRepository implements UserRepository {
       .where(eq(users.id, id))
       .returning({ id: users.id });
     return deleted.length > 0;
+  }
+
+  async findRoleGrants(roleIds: readonly string[]): Promise<RoleGrant[]> {
+    const ids = [...new Set(roleIds)];
+    if (ids.length === 0) return [];
+    const rows = await this.db
+      .select({ id: roles.id, code: roles.code, permission: rolePermissions.permissionCode })
+      .from(roles)
+      .leftJoin(rolePermissions, eq(rolePermissions.roleId, roles.id))
+      .where(inArray(roles.id, ids));
+    const grants = new Map<string, { code: string; permissions: string[] }>();
+    for (const { id, code, permission } of rows) {
+      const grant = grants.get(id) ?? { code, permissions: [] };
+      if (permission) grant.permissions.push(permission);
+      grants.set(id, grant);
+    }
+    return [...grants.values()];
   }
 
   /** Los roles de todos los usuarios en una sola consulta (sin N+1). */

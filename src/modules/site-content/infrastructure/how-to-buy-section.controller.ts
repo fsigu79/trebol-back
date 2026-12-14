@@ -15,7 +15,7 @@ import { Public } from '@nestjs/authentication';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { uploadToDisk, type StoredUpload } from '@nestjs/storage';
 import {
-  ApiBearerAuth,
+  ApiCookieAuth,
   ApiBody,
   ApiConsumes,
   ApiOperation,
@@ -58,7 +58,7 @@ export class HowToBuySectionController {
   }
 
   @ApiOperation({ summary: 'Edita título, texto, botón y los caminos (1 a 4)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Put()
   update(@Body({ schema: howToBuySectionSchema }) body: HowToBuySectionBody) {
@@ -66,7 +66,7 @@ export class HowToBuySectionController {
   }
 
   @ApiOperation({ summary: 'Sube la imagen de la sección (JPEG, PNG, WebP o AVIF, máx. 5 MB)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -95,7 +95,7 @@ export class HowToBuySectionController {
   }
 
   @ApiOperation({ summary: 'Quita la imagen (el sitio vuelve a la suya por defecto)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Delete('image')
   deleteImage() {

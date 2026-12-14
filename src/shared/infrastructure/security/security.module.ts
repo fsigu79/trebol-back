@@ -1,5 +1,5 @@
 import { Injectable, Module } from '@nestjs/common';
-import { PasswordHasher, TokenService } from '@nestjs/authentication';
+import { PasswordHasher, SessionService } from '@nestjs/authentication';
 import {
   PASSWORD_HASHER,
   type PasswordHasherPort,
@@ -27,13 +27,13 @@ export class ScryptPasswordHasher implements PasswordHasherPort {
   }
 }
 
-/** Adaptador: revoca todas las familias de refresh tokens del usuario. */
+/** Adaptador: cierra todas las sesiones (cookies) del usuario, en todos sus dispositivos. */
 @Injectable()
-export class TokenSessionRevoker implements SessionRevokerPort {
-  constructor(private readonly tokens: TokenService) {}
+export class CookieSessionRevoker implements SessionRevokerPort {
+  constructor(private readonly sessions: SessionService) {}
 
   revokeAll(userId: string) {
-    return this.tokens.revokeAll(userId);
+    return this.sessions.revokeAll(userId);
   }
 }
 
@@ -41,7 +41,7 @@ export class TokenSessionRevoker implements SessionRevokerPort {
 @Module({
   providers: [
     { provide: PASSWORD_HASHER, useClass: ScryptPasswordHasher },
-    { provide: SESSION_REVOKER, useClass: TokenSessionRevoker },
+    { provide: SESSION_REVOKER, useClass: CookieSessionRevoker },
   ],
   exports: [PASSWORD_HASHER, SESSION_REVOKER],
 })

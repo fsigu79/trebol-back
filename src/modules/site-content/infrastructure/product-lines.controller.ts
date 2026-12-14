@@ -16,7 +16,7 @@ import { Public } from '@nestjs/authentication';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { uploadToDisk, type StoredUpload } from '@nestjs/storage';
 import {
-  ApiBearerAuth,
+  ApiCookieAuth,
   ApiBody,
   ApiConsumes,
   ApiOperation,
@@ -78,7 +78,7 @@ export class ProductLinesController {
   }
 
   @ApiOperation({ summary: 'Título y descripción de la sección' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Get('header')
   header() {
@@ -86,7 +86,7 @@ export class ProductLinesController {
   }
 
   @ApiOperation({ summary: 'Edita el título y la descripción de la sección' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Put('header')
   saveHeader(@Body({ schema: productLinesHeaderSchema }) body: ProductLinesHeaderBody) {
@@ -94,7 +94,7 @@ export class ProductLinesController {
   }
 
   @ApiOperation({ summary: 'Todas las líneas, activas e inactivas, en orden' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Get('lines')
   list() {
@@ -102,7 +102,7 @@ export class ProductLinesController {
   }
 
   @ApiOperation({ summary: 'Una línea' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Get('lines/:id')
   one(@Param('id', { schema: lineIdSchema }) id: string) {
@@ -110,7 +110,7 @@ export class ProductLinesController {
   }
 
   @ApiOperation({ summary: 'Crea una línea al final de la grilla (máx. 4, sin imagen)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Post('lines')
   create(@Body({ schema: productLineSchema }) body: ProductLineBody) {
@@ -118,7 +118,7 @@ export class ProductLinesController {
   }
 
   @ApiOperation({ summary: 'Edita nombre, enlace y si está activa' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Put('lines/:id')
   update(
@@ -129,7 +129,7 @@ export class ProductLinesController {
   }
 
   @ApiOperation({ summary: 'Borra la línea y su imagen' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Delete('lines/:id')
   @HttpCode(204)
@@ -138,7 +138,7 @@ export class ProductLinesController {
   }
 
   @ApiOperation({ summary: 'Cambia el orden: ids de todas las líneas, de la primera a la última' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Put('order')
   reorder(@Body({ schema: reorderProductLinesSchema }) body: ReorderProductLinesBody) {
@@ -146,7 +146,7 @@ export class ProductLinesController {
   }
 
   @ApiOperation({ summary: 'Sube la imagen de la línea (JPEG, PNG, WebP o AVIF, máx. 5 MB)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -178,7 +178,7 @@ export class ProductLinesController {
   }
 
   @ApiOperation({ summary: 'Quita la imagen de la línea' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Delete('lines/:id/image')
   deleteImage(@Param('id', { schema: lineIdSchema }) id: string) {

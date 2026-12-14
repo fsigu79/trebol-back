@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Put } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
 import {
-  ApiBearerAuth,
+  ApiCookieAuth,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -47,7 +47,7 @@ export class LegalDocumentsController {
     summary: 'Edita el banner, la fecha y las secciones del documento',
   })
   @ApiParam({ name: 'kind', enum: LEGAL_DOCUMENT_KINDS })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Put(':kind')
   update(

@@ -24,6 +24,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:seed": "tsx --env-file=.env src/shared/infrastructure/database/seed.ts",
+    "db:reset-admin-password": "tsx --env-file=.env src/shared/infrastructure/database/reset-admin-password.ts",
     "db:studio": "drizzle-kit studio",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

@@ -7,13 +7,25 @@ export const envSchema = z.object({
     .default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-  // HS256 necesita una clave de al menos 32 bytes.
-  JWT_SECRET: z
+  // Sesión del admin: se cierra tras este tiempo sin actividad, y siempre al cumplir la absoluta.
+  SESSION_IDLE_TTL: z.string().default('2h'),
+  SESSION_ABSOLUTE_TTL: z.string().default('12h'),
+  // Orígenes del admin (separados por coma) que pueden usar la cookie de sesión y hacer
+  // POST/PUT/PATCH/DELETE desde otro origen. En producción, con el admin en el mismo dominio
+  // que la API (/api), se deja vacío.
+  ADMIN_ORIGINS: z
     .string()
-    .min(32, 'JWT_SECRET debe tener al menos 32 caracteres'),
-  JWT_ACCESS_TTL: z.string().default('15m'),
-  JWT_REFRESH_TTL: z.string().default('7d'),
-  JWT_REFRESH_ABSOLUTE_TTL: z.string().default('30d'),
+    .default('http://localhost:4201')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    ),
+  // Detrás de un proxy (nginx, balanceador): cuántos saltos de proxy creer para leer la IP real
+  // del cliente en X-Forwarded-For. 0 = sin proxy. Sin esto, todos los usuarios comparten la IP
+  // del proxy y los límites por IP no sirven.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   // URL pública de esta API (sin /api): con ella se arman las URLs de las imágenes subidas.
   APP_URL: z
     .url()
@@ -33,11 +45,6 @@ export const envSchema = z.object({
     ),
   // Envíos del formulario de cotización por IP cada 10 minutos (POST /quote-requests).
   QUOTE_REQUESTS_RATE_LIMIT: z.coerce.number().int().positive().default(5),
-  // SOLO DESARROLLO: las peticiones sin token entran como SUPER_ADMIN (ver dev-bypass-auth.provider.ts).
-  AUTH_DEV_BYPASS: z.stringbool().default(false),
-}).refine((env) => !(env.AUTH_DEV_BYPASS && env.NODE_ENV === 'production'), {
-  path: ['AUTH_DEV_BYPASS'],
-  message: 'AUTH_DEV_BYPASS no se permite con NODE_ENV=production',
 });
 
 export type Env = z.infer<typeof envSchema>;

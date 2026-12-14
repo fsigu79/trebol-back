@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
-import { TokenService } from '@nestjs/authentication';
+import { SessionService } from '@nestjs/authentication';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { AuthUser } from '../src/modules/auth/domain/auth-user.js';
@@ -16,18 +16,16 @@ const storageRoot = mkdtempSync(join(tmpdir(), 'trebol-e2e-legal-'));
 Object.assign(process.env, {
   NODE_ENV: 'test',
   DATABASE_URL: 'postgresql://e2e:e2e@127.0.0.1:1/e2e', // nunca se usa: no hay consultas reales
-  JWT_SECRET: 'e2e-secret-de-al-menos-treinta-y-dos-caracteres',
   APP_URL: 'http://api.test',
   STORAGE_ROOT: storageRoot,
-  AUTH_DEV_BYPASS: 'false', // las pruebas de permisos no deben heredar el acceso directo del .env
 });
 
 const { AppModule } = await import('../src/app.module.js');
 const { configureApp } = await import('../src/app.setup.js');
 const { AUTH_USER_REPOSITORY } =
   await import('../src/modules/auth/domain/auth-user.repository.js');
-const { DrizzleRefreshTokenStore } =
-  await import('../src/modules/auth/infrastructure/drizzle-refresh-token.store.js');
+const { DrizzleSessionStore } =
+  await import('../src/modules/auth/infrastructure/drizzle-session.store.js');
 const { LEGAL_DOCUMENT_REPOSITORY } =
   await import('../src/modules/site-content/domain/legal-document.repository.js');
 
@@ -49,7 +47,7 @@ describe('Documentos legales (e2e)', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
   const token: Record<string, string> = {};
-  const auth = (who: string) => ({ Authorization: `Bearer ${token[who]}` });
+  const auth = (who: string) => ({ Cookie: token[who] });
   const BASE = '/api/site/legal';
   const body = {
     title: 'Privacy Policy',
@@ -73,18 +71,16 @@ describe('Documentos legales (e2e)', () => {
         findActiveById: async (uid: string) =>
           Object.values(USERS).find((u) => u.id === uid) ?? null,
       })
-      .overrideProvider(DrizzleRefreshTokenStore)
+      .overrideProvider(DrizzleSessionStore)
       .useValue({})
       .compile();
     app = moduleRef.createNestApplication({ logger: false });
     configureApp(app);
     await app.init();
     http = request(app.getHttpServer());
-    const tokens = app.get(TokenService);
+    const sessions = app.get(SessionService);
     for (const [name, u] of Object.entries(USERS)) {
-      token[name] = (
-        await tokens.issue(u.id, { method: 'password' })
-      ).accessToken;
+      token[name] = (await sessions.create(u.id)).cookie.split(';')[0];
     }
   });
 

@@ -9,7 +9,9 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { CurrentUser } from '@nestjs/authentication';
+import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
+import type { AuthUser } from '../../auth/domain/auth-user.js';
 import { RequirePermission } from '../../auth/infrastructure/require-permission.decorator.js';
 import { PERMISSIONS } from '../../permissions/domain/permission-catalog.js';
 import {
@@ -31,7 +33,7 @@ import {
 } from './roles.schemas.js';
 
 @ApiTags('Roles')
-@ApiBearerAuth()
+@ApiCookieAuth()
 @Controller('roles')
 export class RolesController {
   constructor(
@@ -57,32 +59,37 @@ export class RolesController {
 
   @Post()
   @RequirePermission(PERMISSIONS.ROLES_CREATE)
-  create(@Body({ schema: createRoleSchema }) body: CreateRole) {
-    return this.createRole.execute(body);
+  create(@CurrentUser() actor: AuthUser, @Body({ schema: createRoleSchema }) body: CreateRole) {
+    return this.createRole.execute(actor, body);
   }
 
   @Patch(':id')
   @RequirePermission(PERMISSIONS.ROLES_UPDATE)
   update(
+    @CurrentUser() actor: AuthUser,
     @Param('id', { schema: roleIdSchema }) id: string,
     @Body({ schema: updateRoleSchema }) body: UpdateRole,
   ) {
-    return this.updateRole.execute(id, body);
+    return this.updateRole.execute(actor, id, body);
   }
 
   @Put(':id/permissions')
   @RequirePermission(PERMISSIONS.ROLES_ASSIGN_PERMISSIONS)
   setPermissions(
+    @CurrentUser() actor: AuthUser,
     @Param('id', { schema: roleIdSchema }) id: string,
     @Body({ schema: setRolePermissionsSchema }) body: SetRolePermissions,
   ) {
-    return this.setRolePermissions.execute(id, body.permissions);
+    return this.setRolePermissions.execute(actor, id, body.permissions);
   }
 
   @Delete(':id')
   @HttpCode(204)
   @RequirePermission(PERMISSIONS.ROLES_DELETE)
-  async remove(@Param('id', { schema: roleIdSchema }) id: string) {
-    await this.deleteRole.execute(id);
+  async remove(
+    @CurrentUser() actor: AuthUser,
+    @Param('id', { schema: roleIdSchema }) id: string,
+  ) {
+    await this.deleteRole.execute(actor, id);
   }
 }

@@ -24,3 +24,6 @@ export class ConflictError extends DomainError {}
 
 /** Una regla de negocio impide la operación (422). */
 export class BusinessRuleError extends DomainError {}
+
+/** Quien pide la operación no tiene alcance sobre ese recurso, aunque tenga el permiso (403). */
+export class ForbiddenError extends DomainError {}

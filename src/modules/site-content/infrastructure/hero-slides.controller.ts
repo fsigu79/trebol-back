@@ -16,7 +16,7 @@ import { Public } from '@nestjs/authentication';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { uploadToDisk, type StoredUpload } from '@nestjs/storage';
 import {
-  ApiBearerAuth,
+  ApiCookieAuth,
   ApiBody,
   ApiConsumes,
   ApiOperation,
@@ -72,7 +72,7 @@ export class HeroSlidesController {
   }
 
   @ApiOperation({ summary: 'Todos los slides, activos e inactivos, en orden' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Get('slides')
   list() {
@@ -80,7 +80,7 @@ export class HeroSlidesController {
   }
 
   @ApiOperation({ summary: 'Un slide' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Get('slides/:id')
   get(@Param('id', { schema: slideIdSchema }) id: string) {
@@ -88,7 +88,7 @@ export class HeroSlidesController {
   }
 
   @ApiOperation({ summary: 'Crea un slide al final del carrusel (sin imagen)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Post('slides')
   create(@Body({ schema: heroSlideSchema }) body: HeroSlideBody) {
@@ -96,7 +96,7 @@ export class HeroSlidesController {
   }
 
   @ApiOperation({ summary: 'Edita textos, botones y si está activo' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Put('slides/:id')
   update(
@@ -107,7 +107,7 @@ export class HeroSlidesController {
   }
 
   @ApiOperation({ summary: 'Borra el slide y su imagen' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Delete('slides/:id')
   @HttpCode(204)
@@ -116,7 +116,7 @@ export class HeroSlidesController {
   }
 
   @ApiOperation({ summary: 'Cambia el orden: ids de todos los slides, del primero al último' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Put('order')
   reorder(@Body({ schema: reorderHeroSlidesSchema }) body: ReorderHeroSlidesBody) {
@@ -124,7 +124,7 @@ export class HeroSlidesController {
   }
 
   @ApiOperation({ summary: 'Sube la imagen del slide (JPEG, PNG, WebP o AVIF, máx. 5 MB)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -156,7 +156,7 @@ export class HeroSlidesController {
   }
 
   @ApiOperation({ summary: 'Quita la imagen del slide' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Delete('slides/:id/image')
   deleteImage(@Param('id', { schema: slideIdSchema }) id: string) {

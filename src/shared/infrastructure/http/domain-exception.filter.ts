@@ -3,6 +3,7 @@ import {
   Catch,
   ConflictException,
   type ExceptionFilter,
+  ForbiddenException,
   HttpStatus,
   NotFoundException,
   UnprocessableEntityException,
@@ -13,6 +14,7 @@ import {
   BusinessRuleError,
   ConflictError,
   DomainError,
+  ForbiddenError,
   NotFoundError,
 } from '../../domain/domain.error.js';
 
@@ -41,7 +43,9 @@ function toHttp(error: DomainError): HttpException {
         ? new ConflictException(error.message)
         : error instanceof BusinessRuleError
           ? new UnprocessableEntityException(error.message)
-          : new HttpException(error.message, HttpStatus.BAD_REQUEST);
+          : error instanceof ForbiddenError
+            ? new ForbiddenException(error.message)
+            : new HttpException(error.message, HttpStatus.BAD_REQUEST);
   if (!error.details) return http;
   // Mismo cuerpo de Nest ({ statusCode, message, error }) más los campos extra del error.
   return new HttpException(

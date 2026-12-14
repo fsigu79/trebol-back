@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RequirePermission } from '../../auth/infrastructure/require-permission.decorator.js';
 import { PERMISSIONS } from '../../permissions/domain/permission-catalog.js';
 import {
@@ -28,7 +28,7 @@ export class ColorsController {
   constructor(private readonly colors: ColorUseCases) {}
 
   @ApiOperation({ summary: 'Todos los colores, por nombre, con cuántos productos usan cada uno' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_READ)
   @Get()
   list() {
@@ -36,7 +36,7 @@ export class ColorsController {
   }
 
   @ApiOperation({ summary: 'Crea un color (el nombre no se puede repetir)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_CREATE)
   @Post()
   create(@Body({ schema: colorSchema }) body: ColorBody) {
@@ -44,7 +44,7 @@ export class ColorsController {
   }
 
   @ApiOperation({ summary: 'Edita nombre y código de un color' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
   @Put(':id')
   update(
@@ -55,7 +55,7 @@ export class ColorsController {
   }
 
   @ApiOperation({ summary: 'Activa o desactiva un color (los productos lo conservan)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
   @Patch(':id/active')
   setActive(
@@ -66,7 +66,7 @@ export class ColorsController {
   }
 
   @ApiOperation({ summary: 'Borra un color que ningún producto use (si no, 409)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_DELETE)
   @Delete(':id')
   @HttpCode(204)
@@ -82,7 +82,7 @@ export class StemLengthsController {
   constructor(private readonly stemLengths: StemLengthUseCases) {}
 
   @ApiOperation({ summary: 'Todos los largos, en orden natural ("40 CM" antes que "100 CM")' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_READ)
   @Get()
   list() {
@@ -90,7 +90,7 @@ export class StemLengthsController {
   }
 
   @ApiOperation({ summary: 'Crea un largo de tallo (la medida no se puede repetir)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_CREATE)
   @Post()
   create(@Body({ schema: stemLengthSchema }) body: StemLengthBody) {
@@ -98,7 +98,7 @@ export class StemLengthsController {
   }
 
   @ApiOperation({ summary: 'Edita medida y detalle de un largo de tallo' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
   @Put(':id')
   update(
@@ -109,7 +109,7 @@ export class StemLengthsController {
   }
 
   @ApiOperation({ summary: 'Activa o desactiva un largo de tallo (los productos lo conservan)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
   @Patch(':id/active')
   setActive(
@@ -120,7 +120,7 @@ export class StemLengthsController {
   }
 
   @ApiOperation({ summary: 'Borra un largo de tallo que ningún producto use (si no, 409)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_DELETE)
   @Delete(':id')
   @HttpCode(204)
@@ -136,7 +136,7 @@ export class BoxTypesController {
   constructor(private readonly boxTypes: BoxTypeUseCases) {}
 
   @ApiOperation({ summary: 'Todos los tipos de caja, por nombre, con cuántos productos usan cada uno' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_READ)
   @Get()
   list() {
@@ -144,7 +144,7 @@ export class BoxTypesController {
   }
 
   @ApiOperation({ summary: 'Crea un tipo de caja (el nombre no se puede repetir)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_CREATE)
   @Post()
   create(@Body({ schema: boxTypeSchema }) body: BoxTypeBody) {
@@ -152,7 +152,7 @@ export class BoxTypesController {
   }
 
   @ApiOperation({ summary: 'Edita nombre y detalle de un tipo de caja' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
   @Put(':id')
   update(
@@ -163,7 +163,7 @@ export class BoxTypesController {
   }
 
   @ApiOperation({ summary: 'Activa o desactiva un tipo de caja (los productos lo conservan)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
   @Patch(':id/active')
   setActive(
@@ -174,7 +174,7 @@ export class BoxTypesController {
   }
 
   @ApiOperation({ summary: 'Borra un tipo de caja que ningún producto use (si no, 409)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_DELETE)
   @Delete(':id')
   @HttpCode(204)

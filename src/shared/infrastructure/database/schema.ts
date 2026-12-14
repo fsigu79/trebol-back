@@ -142,6 +142,32 @@ export const refreshTokens = pgTable(
 );
 
 /**
+ * Sesiones del admin (@nestjs/authentication): la cookie HttpOnly `__Host-sid` lleva un token
+ * aleatorio y aquí solo se guarda su SHA-256 (`ses_id`). Borrar las filas de un usuario lo saca
+ * de todos sus dispositivos.
+ */
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: varchar('ses_id', { length: 128 }).notNull(),
+    userId: uuid('ses_use_id').notNull(),
+    createdAt: timestamp('ses_created_at', { withTimezone: true }).notNull(),
+    expiresAt: timestamp('ses_expires_at', { withTimezone: true }).notNull(),
+    lastActiveAt: timestamp('ses_last_active_at', { withTimezone: true }).notNull(),
+    mfa: jsonb('ses_mfa').$type<Record<string, unknown>>(),
+    /** Navegador e IP del inicio de sesión. */
+    metadata: jsonb('ses_metadata').$type<Record<string, unknown>>(),
+  },
+  (t) => [
+    primaryKey({ name: 'ses_pkey', columns: [t.id] }),
+    foreignKey({ name: 'ses_use_id_fkey', columns: [t.userId], foreignColumns: [users.id] })
+      .onDelete('cascade'),
+    index('ses_use_id_idx').on(t.userId),
+    index('ses_expires_at_idx').on(t.expiresAt),
+  ],
+);
+
+/**
  * Contenido editable del sitio web, una fila por sección (p. ej. 'home.hero').
  * El dominio de cada sección valida la forma del JSON antes de guardarlo.
  */

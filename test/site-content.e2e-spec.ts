@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
-import { TokenService } from '@nestjs/authentication';
+import { SessionService } from '@nestjs/authentication';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { AuthUser } from '../src/modules/auth/domain/auth-user.js';
@@ -16,19 +16,17 @@ const storageRoot = mkdtempSync(join(tmpdir(), 'trebol-e2e-'));
 Object.assign(process.env, {
   NODE_ENV: 'test',
   DATABASE_URL: 'postgresql://e2e:e2e@127.0.0.1:1/e2e', // nunca se usa: no hay consultas reales
-  JWT_SECRET: 'e2e-secret-de-al-menos-treinta-y-dos-caracteres',
   APP_URL: 'http://api.test',
   STORAGE_ROOT: storageRoot,
   CORS_ORIGINS: 'http://localhost:4200,http://localhost:4201',
-  AUTH_DEV_BYPASS: 'false', // las pruebas de permisos no deben heredar el acceso directo del .env
 });
 
 // Se importan después de fijar el entorno: ConfigModule lo valida al cargar.
 const { AppModule } = await import('../src/app.module.js');
 const { configureApp } = await import('../src/app.setup.js');
 const { AUTH_USER_REPOSITORY } = await import('../src/modules/auth/domain/auth-user.repository.js');
-const { DrizzleRefreshTokenStore } = await import(
-  '../src/modules/auth/infrastructure/drizzle-refresh-token.store.js'
+const { DrizzleSessionStore } = await import(
+  '../src/modules/auth/infrastructure/drizzle-session.store.js'
 );
 const { HERO_SLIDE_REPOSITORY } = await import(
   '../src/modules/site-content/domain/hero-slide.repository.js'
@@ -87,7 +85,7 @@ describe('Hero del home, slides (e2e)', () => {
           Object.values(USERS).find((u) => u.id === id) ?? null,
       })
       // Sin registrar un almacén propio, @nestjs/authentication usa el de memoria.
-      .overrideProvider(DrizzleRefreshTokenStore)
+      .overrideProvider(DrizzleSessionStore)
       .useValue({})
       .compile();
 
@@ -96,9 +94,9 @@ describe('Hero del home, slides (e2e)', () => {
     await app.init();
     http = request(app.getHttpServer());
 
-    const tokens = app.get(TokenService);
+    const sessions = app.get(SessionService);
     for (const [name, user] of Object.entries(USERS)) {
-      token[name] = (await tokens.issue(user.id, { method: 'password' })).accessToken;
+      token[name] = (await sessions.create(user.id)).cookie.split(';')[0];
     }
   });
 
@@ -107,7 +105,7 @@ describe('Hero del home, slides (e2e)', () => {
     rmSync(storageRoot, { recursive: true, force: true });
   });
 
-  const auth = (who: string) => ({ Authorization: `Bearer ${token[who]}` });
+  const auth = (who: string) => ({ Cookie: token[who] });
 
   const ids: string[] = [];
 

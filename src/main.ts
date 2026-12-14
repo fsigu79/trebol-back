@@ -21,7 +21,7 @@ async function bootstrap() {
           .setTitle('Trébol - API administrativa')
           .setDescription('Usuarios, roles, permisos y contenido del sitio web')
           .setVersion('1.0')
-          .addBearerAuth()
+          .addCookieAuth('__Host-sid')
           .build(),
       );
     SwaggerModule.setup('docs', app, document);

@@ -27,13 +27,16 @@ import { UsersModule } from './modules/users/users.module.js';
     AuthenticationModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({
-        accessToken: {
-          key: config.get('JWT_SECRET', { infer: true }),
-          ttl: config.get('JWT_ACCESS_TTL', { infer: true }),
-        },
-        refreshToken: {
-          ttl: config.get('JWT_REFRESH_TTL', { infer: true }),
-          absoluteTtl: config.get('JWT_REFRESH_ABSOLUTE_TTL', { infer: true }),
+        session: {
+          idleTtl: config.get('SESSION_IDLE_TTL', { infer: true }),
+          absoluteTtl: config.get('SESSION_ABSOLUTE_TTL', { infer: true }),
+          // Strict: la cookie no viaja en ninguna petición que empiece en otro sitio.
+          cookie: { sameSite: 'strict' },
+          trustedOrigins: config.get('ADMIN_ORIGINS', { infer: true }),
+          metadata: (request) => ({
+            userAgent: String(request.headers['user-agent'] ?? '').slice(0, 300),
+            ip: request.ip,
+          }),
         },
       }),
     }),

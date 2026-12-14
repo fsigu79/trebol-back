@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Patch, Put } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import {
   ChangeMyPasswordUseCase,
   UpdateMyProfileUseCase,
@@ -16,7 +16,7 @@ import {
 
 /** Mi perfil: cualquier usuario autenticado, siempre sobre su propio registro. */
 @ApiTags('Mi perfil')
-@ApiBearerAuth()
+@ApiCookieAuth()
 @Can.Anyone()
 @Controller('profile')
 export class ProfileController {

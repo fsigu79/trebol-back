@@ -3,75 +3,91 @@ import {
   Controller,
   Get,
   HttpCode,
+  HttpException,
+  HttpStatus,
   Inject,
+  Ip,
   Post,
+  Res,
   UnauthorizedException,
 } from '@nestjs/common';
-import { CurrentUser, Public, TokenService } from '@nestjs/authentication';
+import { CurrentUser, Public, SignInService } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import type { Response } from 'express';
 import { z } from 'zod';
+import { normalizeEmail } from '../../users/domain/user.js';
 import { ValidateCredentialsUseCase } from '../application/validate-credentials.use-case.js';
 import type { AuthUser } from '../domain/auth-user.js';
 import {
   AUTH_USER_REPOSITORY,
   type AuthUserRepository,
 } from '../domain/auth-user.repository.js';
+import { LoginAttemptLimiter } from './login-attempt.limiter.js';
 
 const loginSchema = z.strictObject({
-  email: z.email(),
+  email: z.email().max(255),
   password: z.string().min(1).max(4096),
 });
 type Login = z.infer<typeof loginSchema>;
 
-const refreshSchema = z.strictObject({ refreshToken: z.string().min(1) });
-type Refresh = z.infer<typeof refreshSchema>;
-
+/**
+ * Sesión del admin con cookie: `__Host-sid` (HttpOnly, Secure, SameSite=Strict). El navegador la
+ * envía solo; ningún token queda al alcance de JavaScript.
+ */
 @ApiTags('Autenticación')
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly validateCredentials: ValidateCredentialsUseCase,
-    private readonly tokens: TokenService,
+    private readonly signInService: SignInService,
+    private readonly attempts: LoginAttemptLimiter,
     @Inject(AUTH_USER_REPOSITORY) private readonly users: AuthUserRepository,
   ) {}
 
-  /** Devuelve { accessToken, expiresIn, refreshToken, user }. */
+  /**
+   * Abre la sesión (Set-Cookie) y devuelve { user }. Límites: 5 intentos por minuto por IP, y
+   * por cuenta 5 fallos por IP y 20 en total cada 15 minutos (429 con Retry-After).
+   */
   @Public()
   @Post('login')
   @HttpCode(200)
-  @Throttle({ default: { limit: 5, ttl: 60_000 } }) // 5 intentos por minuto por IP
-  async login(@Body({ schema: loginSchema }) body: Login) {
-    const userId = await this.validateCredentials.execute(
-      body.email,
-      body.password,
-    );
-    if (!userId)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  async login(
+    @Body({ schema: loginSchema }) body: Login,
+    @Ip() ip: string,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const email = normalizeEmail(body.email);
+    const waitMs = this.attempts.retryAfterMs(email, ip);
+    if (waitMs > 0) {
+      response.setHeader('Retry-After', String(Math.ceil(waitMs / 1000)));
+      throw new HttpException(
+        'Demasiados intentos fallidos. Espera unos minutos e inténtalo de nuevo.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    const userId = await this.validateCredentials.execute(email, body.password);
+    if (!userId) {
+      this.attempts.recordFailure(email, ip);
       throw new UnauthorizedException('Email o contraseña incorrectos');
-    const tokens = await this.tokens.issue(userId, { method: 'password' });
-    return { ...tokens, user: await this.users.findActiveById(userId) };
+    }
+    this.attempts.recordSuccess(email, ip);
+    await this.signInService.signIn(userId, { method: 'password' });
+    return { user: await this.users.findActiveById(userId) };
   }
 
-  /** Cambia un refresh token por un par nuevo. Cada refresh token sirve una sola vez. */
-  @Public()
-  @Post('refresh')
-  @HttpCode(200)
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  refresh(@Body({ schema: refreshSchema }) body: Refresh) {
-    return this.tokens.refresh(body.refreshToken); // inválido, vencido o reutilizado => 401
-  }
-
-  /** Cierra la sesión de este dispositivo. Responde igual aunque el token no exista (RFC 7009). */
+  /** Cierra la sesión de este navegador y borra la cookie. Sin sesión, responde igual. */
   @Public()
   @Post('logout')
   @HttpCode(204)
-  async logout(@Body({ schema: refreshSchema }) body: Refresh) {
-    await this.tokens.revoke(body.refreshToken);
+  async logout() {
+    await this.signInService.signOut();
   }
 
   /** El usuario actual con sus roles y permisos: el frontend arma el menú y los guards con esto. */
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @Can.Anyone()
   @Get('me')
   me(@CurrentUser() user: AuthUser) {

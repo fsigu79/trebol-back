@@ -17,7 +17,7 @@ import { Public } from '@nestjs/authentication';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { uploadToDisk, type StoredUpload } from '@nestjs/storage';
 import {
-  ApiBearerAuth,
+  ApiCookieAuth,
   ApiBody,
   ApiConsumes,
   ApiOperation,
@@ -112,7 +112,7 @@ export class ProductsController {
     summary:
       'Verifica un slug mientras se escribe: lo normaliza y dice si es válido y si está libre (excludeId = el producto que se edita)',
   })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_READ)
   @Get('slug-availability')
   checkSlug(@Query({ schema: slugAvailabilityQuerySchema }) query: SlugAvailabilityQuery) {
@@ -120,7 +120,7 @@ export class ProductsController {
   }
 
   @ApiOperation({ summary: 'Todos los productos, activos e inactivos, en orden' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_READ)
   @Get()
   list() {
@@ -128,7 +128,7 @@ export class ProductsController {
   }
 
   @ApiOperation({ summary: 'Cambia el orden: ids de todos los productos, del primero al último' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_UPDATE)
   @Put('order')
   reorder(@Body({ schema: reorderProductsSchema }) body: ReorderProductsBody) {
@@ -136,7 +136,7 @@ export class ProductsController {
   }
 
   @ApiOperation({ summary: 'Un producto con sus fotos' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_READ)
   @Get(':id')
   one(@Param('id', { schema: productIdSchema }) id: string) {
@@ -147,7 +147,7 @@ export class ProductsController {
     summary:
       'Crea un producto al final, sin fotos (por eso inactivo). Sin slug, se genera del nombre; un slug ocupado da 409',
   })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_CREATE)
   @Post()
   create(@Body({ schema: productSchema }) body: ProductBody) {
@@ -158,7 +158,7 @@ export class ProductsController {
     summary:
       'Edita el producto (activo exige al menos una foto). Slug, textos, ficha y listas ausentes se conservan; un slug ocupado da 409',
   })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_UPDATE)
   @Put(':id')
   update(
@@ -169,7 +169,7 @@ export class ProductsController {
   }
 
   @ApiOperation({ summary: 'Borra el producto y sus fotos' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_DELETE)
   @Delete(':id')
   @HttpCode(204)
@@ -178,7 +178,7 @@ export class ProductsController {
   }
 
   @ApiOperation({ summary: 'Agrega una foto al final de la galería (JPEG, PNG, WebP o AVIF, máx. 5 MB)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -210,7 +210,7 @@ export class ProductsController {
   }
 
   @ApiOperation({ summary: 'Cambia el orden de las fotos; la primera queda como principal' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_UPDATE)
   @Put(':id/images/order')
   reorderGallery(
@@ -221,7 +221,7 @@ export class ProductsController {
   }
 
   @ApiOperation({ summary: 'Quita una foto (no la única de un producto activo)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_UPDATE)
   @Delete(':id/images/:imageId')
   deleteImage(

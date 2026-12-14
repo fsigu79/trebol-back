@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RequirePermission } from '../../auth/infrastructure/require-permission.decorator.js';
 import { PERMISSIONS } from '../../permissions/domain/permission-catalog.js';
 import {
@@ -40,7 +40,7 @@ export class CategoriesController {
   }
 
   @ApiOperation({ summary: 'Todas las categorías, por nombre, con cuántos productos usan cada una' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   // También la necesita quien edita productos, para el desplegable de categoría.
   @RequirePermission(PERMISSIONS.CATEGORIES_READ)
   @Get()
@@ -49,7 +49,7 @@ export class CategoriesController {
   }
 
   @ApiOperation({ summary: 'Crea una categoría (el nombre no se puede repetir)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.CATEGORIES_CREATE)
   @Post()
   create(@Body({ schema: categorySchema }) body: CategoryBody) {
@@ -57,7 +57,7 @@ export class CategoriesController {
   }
 
   @ApiOperation({ summary: 'Renombra una categoría' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.CATEGORIES_UPDATE)
   @Put(':id')
   rename(
@@ -68,7 +68,7 @@ export class CategoriesController {
   }
 
   @ApiOperation({ summary: 'Activa o desactiva una categoría (los productos la conservan)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.CATEGORIES_UPDATE)
   @Patch(':id/active')
   setActive(
@@ -79,7 +79,7 @@ export class CategoriesController {
   }
 
   @ApiOperation({ summary: 'Borra una categoría que ningún producto use (si no, 409)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.CATEGORIES_DELETE)
   @Delete(':id')
   @HttpCode(204)

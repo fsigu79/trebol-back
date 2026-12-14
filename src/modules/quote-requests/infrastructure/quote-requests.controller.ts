@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { RequirePermission } from '../../auth/infrastructure/require-permission.decorator.js';
 import { PERMISSIONS } from '../../permissions/domain/permission-catalog.js';
@@ -56,7 +56,7 @@ export class QuoteRequestsController {
     summary:
       'Solicitudes (cotizaciones y mensajes de contacto), de la más reciente a la más antigua, filtrables por estado y tipo, con cuántas hay por estado (counts) y por tipo (typeCounts)',
   })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.QUOTE_REQUESTS_READ)
   @Get()
   list(@Query({ schema: listQuoteRequestsQuerySchema }) query: ListQuoteRequestsQuery) {
@@ -64,7 +64,7 @@ export class QuoteRequestsController {
   }
 
   @ApiOperation({ summary: 'Una solicitud de cotización con sus productos' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.QUOTE_REQUESTS_READ)
   @Get(':id')
   findOne(@Param('id', { schema: quoteRequestIdSchema }) id: string) {
@@ -72,7 +72,7 @@ export class QuoteRequestsController {
   }
 
   @ApiOperation({ summary: 'Cambia el estado de una solicitud (new, in_progress, closed)' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.QUOTE_REQUESTS_UPDATE)
   @Patch(':id')
   setStatus(
@@ -83,7 +83,7 @@ export class QuoteRequestsController {
   }
 
   @ApiOperation({ summary: 'Borra una solicitud de cotización' })
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.QUOTE_REQUESTS_DELETE)
   @Delete(':id')
   @HttpCode(204)

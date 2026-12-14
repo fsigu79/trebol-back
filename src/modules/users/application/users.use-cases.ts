@@ -20,6 +20,26 @@ import {
   USER_REPOSITORY,
   type UserRepository,
 } from '../domain/user.repository.js';
+import {
+  assertCanManageRoles,
+  type Actor,
+} from '../../permissions/domain/access-rules.js';
+
+/**
+ * El actor debe tener alcance sobre el usuario: todos los permisos de sus roles actuales
+ * (así nadie cambia la contraseña de un SUPER_ADMIN ni lo desactiva sin serlo). Devuelve el usuario.
+ */
+async function loadManageable(
+  users: UserRepository,
+  actor: Actor,
+  id: string,
+): Promise<User> {
+  const user = await users.findById(id);
+  if (!user) throw new NotFoundError('Usuario no encontrado');
+  const grants = await users.findRoleGrants(user.roles.map((role) => role.id));
+  assertCanManageRoles(actor, grants, 'gestionar a este usuario');
+  return user;
+}
 
 export interface CreateUserInput {
   email: string;
@@ -63,13 +83,15 @@ export class CreateUserUseCase {
     @Inject(PASSWORD_HASHER) private readonly hasher: PasswordHasherPort,
   ) {}
 
-  async execute({ password, ...input }: CreateUserInput): Promise<User> {
+  async execute(actor: Actor, { password, ...input }: CreateUserInput): Promise<User> {
+    const roleIds = [...new Set(input.roleIds)];
+    assertCanManageRoles(actor, await this.users.findRoleGrants(roleIds), 'asignar esos roles');
     return this.users.create({
       ...input,
       email: normalizeEmail(input.email),
       passwordHash: await this.hasher.hash(password),
       isActive: input.isActive ?? true,
-      roleIds: [...new Set(input.roleIds)],
+      roleIds,
     });
   }
 }
@@ -81,12 +103,10 @@ export class UpdateUserUseCase {
     @Inject(SESSION_REVOKER) private readonly sessions: SessionRevokerPort,
   ) {}
 
-  async execute(
-    actorId: string,
-    id: string,
-    changes: UserChanges,
-  ): Promise<User> {
-    if (changes.isActive === false) assertNotSelf(actorId, id, 'desactivar');
+  async execute(actor: Actor, id: string, changes: UserChanges): Promise<User> {
+    if (changes.isActive === false) assertNotSelf(actor.id, id, 'desactivar');
+    // Editarse a uno mismo (nombre, teléfono) siempre se puede; a otro, solo con alcance sobre él.
+    if (actor.id !== id) await loadManageable(this.users, actor, id);
     const user = await this.users.update(id, {
       ...changes,
       ...(changes.email !== undefined && {
@@ -107,11 +127,12 @@ export class AssignUserRolesUseCase {
     @Inject(USER_REPOSITORY) private readonly users: UserRepository,
   ) {}
 
-  async execute(actorId: string, id: string, roleIds: string[]): Promise<User> {
-    assertNotSelf(actorId, id, 'cambiar los roles de');
-    if (!(await this.users.findById(id)))
-      throw new NotFoundError('Usuario no encontrado');
-    await this.users.setRoles(id, [...new Set(roleIds)]);
+  async execute(actor: Actor, id: string, roleIds: string[]): Promise<User> {
+    assertNotSelf(actor.id, id, 'cambiar los roles de');
+    await loadManageable(this.users, actor, id); // sus roles actuales (los que se quitarían)
+    const unique = [...new Set(roleIds)];
+    assertCanManageRoles(actor, await this.users.findRoleGrants(unique), 'asignar esos roles');
+    await this.users.setRoles(id, unique);
     return (await this.users.findById(id))!;
   }
 }
@@ -124,7 +145,8 @@ export class ResetUserPasswordUseCase {
     @Inject(SESSION_REVOKER) private readonly sessions: SessionRevokerPort,
   ) {}
 
-  async execute(id: string, newPassword: string): Promise<void> {
+  async execute(actor: Actor, id: string, newPassword: string): Promise<void> {
+    await loadManageable(this.users, actor, id);
     const updated = await this.users.updatePasswordHash(
       id,
       await this.hasher.hash(newPassword),
@@ -140,9 +162,10 @@ export class DeleteUserUseCase {
     @Inject(USER_REPOSITORY) private readonly users: UserRepository,
   ) {}
 
-  async execute(actorId: string, id: string): Promise<void> {
-    assertNotSelf(actorId, id, 'eliminar');
-    // La FK con cascade borra también sus roles y refresh tokens.
+  async execute(actor: Actor, id: string): Promise<void> {
+    assertNotSelf(actor.id, id, 'eliminar');
+    await loadManageable(this.users, actor, id);
+    // La FK con cascade borra también sus roles y sesiones.
     if (!(await this.users.delete(id)))
       throw new NotFoundError('Usuario no encontrado');
   }
