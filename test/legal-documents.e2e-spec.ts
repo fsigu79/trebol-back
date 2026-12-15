@@ -52,7 +52,7 @@ describe('Documentos legales (e2e)', () => {
   const body = {
     title: 'Privacy Policy',
     subtitle: 'How we protect your information.',
-    lastUpdated: 'December 14, 2026',
+    lastUpdated: '2026-12-14',
     sections: [
       { title: 'Who We Are', body: 'Trébol Roses.\n\n- One\n- Two' },
       {
@@ -115,6 +115,8 @@ describe('Documentos legales (e2e)', () => {
       http.put(`${BASE}/privacy-policy`).set(auth('admin')).send(b);
     await put({ ...body, title: '' }).expect(400);
     await put({ ...body, sections: [] }).expect(400);
+    await put({ ...body, lastUpdated: 'December 14, 2026' }).expect(400);
+    await put({ ...body, lastUpdated: '2026-02-30' }).expect(400);
     await put({
       ...body,
       sections: [{ title: 'X', body: '[x](javascript:alert(1))' }],

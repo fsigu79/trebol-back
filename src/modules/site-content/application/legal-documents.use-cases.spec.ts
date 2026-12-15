@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BusinessRuleError } from '../../../shared/domain/domain.error.js';
-import type { LegalDocumentContent } from '../domain/legal-document.js';
+import {
+  parseStoredLegalDate,
+  type LegalDocumentContent,
+} from '../domain/legal-document.js';
 import { InMemoryLegalDocumentRepository } from '../testing/in-memory-legal-document.repository.js';
 import {
   GetLegalDocumentUseCase,
@@ -10,7 +13,7 @@ import {
 const content = (body: string): LegalDocumentContent => ({
   title: ' Privacy Policy ',
   subtitle: ' How we protect it. ',
-  lastUpdated: ' December 14, 2026 ',
+  lastUpdated: ' 2026-12-14 ',
   sections: [{ title: ' Who We Are ', body }],
 });
 
@@ -27,7 +30,7 @@ describe('Documentos legales', () => {
     const { get } = setup();
     const privacy = await get.execute('privacy-policy');
     const terms = await get.execute('terms-of-use');
-    expect(privacy).toMatchObject({ title: 'Privacy Policy', updatedAt: null });
+    expect(privacy).toMatchObject({ title: 'Privacy Policy', lastUpdated: null, updatedAt: null });
     expect(privacy.sections).toHaveLength(15);
     expect(terms.sections).toHaveLength(13);
     expect(terms.sections[4].body).toContain(
@@ -45,7 +48,7 @@ describe('Documentos legales', () => {
     expect(saved).toMatchObject({
       title: 'Privacy Policy',
       subtitle: 'How we protect it.',
-      lastUpdated: 'December 14, 2026',
+      lastUpdated: '2026-12-14',
       sections: [{ title: 'Who We Are', body: 'Uno.\n\n- a\n- b' }],
     });
     expect(saved.updatedAt).toBeInstanceOf(Date);
@@ -72,11 +75,25 @@ describe('Documentos legales', () => {
     await expect(
       update.execute('privacy-policy', { ...content('x'), lastUpdated: ' ' }),
     ).rejects.toThrow('fecha');
+    for (const lastUpdated of ['December 14, 2026', '2026-02-30', '1999-12-31', '2999-01-01']) {
+      await expect(
+        update.execute('privacy-policy', { ...content('x'), lastUpdated }),
+      ).rejects.toThrow('fecha');
+    }
     await expect(
       update.execute('privacy-policy', content('   ')),
     ).rejects.toThrow('sección 1');
     await expect(
       update.execute('privacy-policy', { ...content('x'), sections: [] }),
     ).rejects.toThrow(BusinessRuleError);
+  });
+
+  it('lee como fecha lo guardado antes como texto; un marcador queda sin fecha', () => {
+    expect(parseStoredLegalDate('December 14, 2026')).toBe('2026-12-14');
+    expect(parseStoredLegalDate(' march 3, 2025 ')).toBe('2025-03-03');
+    expect(parseStoredLegalDate('2026-12-14')).toBe('2026-12-14');
+    expect(parseStoredLegalDate('[date]')).toBeNull();
+    expect(parseStoredLegalDate('February 30, 2026')).toBeNull();
+    expect(parseStoredLegalDate(undefined)).toBeNull();
   });
 });

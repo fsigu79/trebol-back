@@ -5,6 +5,7 @@ import type { Database } from '../../../shared/infrastructure/database/database.
 import { siteSections } from '../../../shared/infrastructure/database/schema.js';
 import {
   legalSectionKey,
+  parseStoredLegalDate,
   type LegalDocument,
   type LegalDocumentContent,
   type LegalDocumentKind,
@@ -28,7 +29,8 @@ export class DrizzleLegalDocumentRepository implements LegalDocumentRepository {
     return {
       title: stored.title ?? fallback.title,
       subtitle: stored.subtitle ?? fallback.subtitle,
-      lastUpdated: stored.lastUpdated ?? fallback.lastUpdated,
+      // Los guardados antes como texto ("December 14, 2026") se leen como fecha.
+      lastUpdated: parseStoredLegalDate(stored.lastUpdated) ?? fallback.lastUpdated,
       sections: Array.isArray(stored.sections)
         ? stored.sections.map((s) => ({ title: s.title, body: s.body }))
         : fallback.sections,

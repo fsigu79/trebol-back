@@ -5,7 +5,8 @@ import type {
 
 /**
  * Textos del diseño de Figma: es lo que muestra el sitio hasta que se editen en el admin.
- * Lo que va entre corchetes ([date], [privacy email]…) son datos que la empresa tiene que completar.
+ * Lo que va entre corchetes ([privacy email]…) son datos que la empresa tiene que completar;
+ * la fecha de actualización (null) se elige en el admin.
  */
 export const DEFAULT_LEGAL_CONTENT: Record<
   LegalDocumentKind,
@@ -14,7 +15,7 @@ export const DEFAULT_LEGAL_CONTENT: Record<
   'privacy-policy': {
     title: 'Privacy Policy',
     subtitle: 'How Trébol Roses collects, uses and protects your information.',
-    lastUpdated: '[date]',
+    lastUpdated: null,
     sections: [
       {
         title: 'Who We Are',
@@ -81,7 +82,7 @@ export const DEFAULT_LEGAL_CONTENT: Record<
   'terms-of-use': {
     title: 'Terms of Use',
     subtitle: 'The terms that apply when you use the Trébol Roses website.',
-    lastUpdated: '[date]',
+    lastUpdated: null,
     sections: [
       {
         title: 'About These Terms',

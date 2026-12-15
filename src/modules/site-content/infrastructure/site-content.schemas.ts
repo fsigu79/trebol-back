@@ -7,6 +7,7 @@ import {
   LEGAL_DOCUMENT_KINDS,
   LEGAL_LIMITS,
   MAX_LEGAL_SECTIONS,
+  isIsoDate,
 } from '../domain/legal-document.js';
 
 const ctaSchema = z.strictObject({
@@ -128,7 +129,7 @@ export const legalDocumentSchema = z.strictObject({
     .string()
     .trim()
     .min(1, 'La fecha de actualización es obligatoria')
-    .max(LEGAL_LIMITS.lastUpdated),
+    .refine(isIsoDate, 'La fecha de actualización debe tener el formato AAAA-MM-DD'),
   sections: z
     .array(
       z.strictObject({
