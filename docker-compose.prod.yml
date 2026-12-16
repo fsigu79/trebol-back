@@ -1,0 +1,36 @@
+# Used on the EC2 instance (copied to ~/trebol-back by the deploy workflow).
+# The database is Aurora PostgreSQL (RDS); DATABASE_URL points to it.
+# Secrets live in ~/trebol-back/.env on the server, never in the repo
+# (template: deploy/env.production.example).
+services:
+  api:
+    image: ${API_IMAGE:-ghcr.io/fsigu79/trebol-back:latest}
+    container_name: trebol-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      STORAGE_ROOT: storage
+      # V8 heap below the container cap, so Node collects garbage before the kernel kills it.
+      NODE_OPTIONS: --max-old-space-size=256
+    # Sized to share a 4 GB server with the EDR project: hard caps, no host swap.
+    mem_limit: 384m
+    memswap_limit: 384m
+    cpus: 1.0
+    pids_limit: 200
+    # Only reachable from the host: Apache on the EC2 terminates HTTPS for
+    # trebolroses.ecuadordirectroses.com and proxies to it. API_PORT (in .env) picks the host
+    # port; default 3000.
+    ports:
+      - '127.0.0.1:${API_PORT:-3000}:3000'
+    volumes:
+      - media:/app/storage
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+volumes:
+  media:
