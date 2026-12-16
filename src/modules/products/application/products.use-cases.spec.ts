@@ -327,7 +327,7 @@ describe('Products', () => {
       expect((await create.execute({ name: 'Freedom Rose', isActive: false })).slug).toBe('freedom-rose');
       expect((await create.execute({ name: 'freedom  rose', isActive: false })).slug).toBe('freedom-rose-2');
       expect((await create.execute({ name: 'Freedom-Rose!', isActive: false })).slug).toBe('freedom-rose-3');
-      expect((await create.execute({ name: '¡¡!!', isActive: false })).slug).toBe('producto');
+      expect((await create.execute({ name: '¡¡!!', isActive: false })).slug).toBe('product');
     });
 
     it('creating without texts or specifications leaves null and []', async () => {

@@ -124,7 +124,7 @@ export const MAX_SPEC_VALUE = 120;
 /** Lowercase letters, digits and single hyphens between words: `freedom-rose`. */
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** When the name leaves no letters or digits. */
-const FALLBACK_SLUG = 'producto';
+const FALLBACK_SLUG = 'product';
 
 /**
  * Slug from a text (same rule in admin, web and the migration that filled the existing ones):
