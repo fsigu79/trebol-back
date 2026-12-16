@@ -38,7 +38,7 @@ import {
   type UpdateUser,
 } from './users.schemas.js';
 
-@ApiTags('Usuarios')
+@ApiTags('Users')
 @ApiCookieAuth()
 @Controller('users')
 export class UsersController {

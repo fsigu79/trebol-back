@@ -13,8 +13,8 @@ import { sessions } from '../../../shared/infrastructure/database/schema.js';
 type Row = typeof sessions.$inferSelect;
 
 /**
- * Sesiones del admin en PostgreSQL: sobreviven a reinicios y sirven con varias instancias.
- * Cada método sigue la regla de `SessionStore` (una sola sentencia donde importa la carrera).
+ * Admin sessions in PostgreSQL: they survive restarts and work with several instances.
+ * Each method follows the `SessionStore` rule (a single statement where races matter).
  */
 @Injectable()
 export class DrizzleSessionStore implements SessionStore {
@@ -30,7 +30,7 @@ export class DrizzleSessionStore implements SessionStore {
     return row ? toRecord(row) : undefined;
   }
 
-  /** Inserta y, de paso, borra las vencidas para que la tabla no crezca sin límite. */
+  /** Inserts and, along the way, deletes expired ones so the table doesn't grow unbounded. */
   async createSession(record: SessionRecord): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx.delete(sessions).where(lt(sessions.expiresAt, record.createdAt));
@@ -46,7 +46,7 @@ export class DrizzleSessionStore implements SessionStore {
     });
   }
 
-  /** Solo hacia adelante y solo si la sesión sigue existiendo (no revive una sesión cerrada). */
+  /** Only forward and only if the session still exists (doesn't revive an ended session). */
   async touchSession(id: string, lastActiveAt: Date): Promise<void> {
     await this.db
       .update(sessions)
@@ -72,7 +72,7 @@ export class DrizzleSessionStore implements SessionStore {
   }
 }
 
-/** Los campos opcionales vuelven ausentes (undefined), nunca null. */
+/** Optional fields come back absent (undefined), never null. */
 function toRecord({ mfa, metadata, ...rest }: Row): SessionRecord {
   return {
     ...rest,

@@ -4,58 +4,58 @@ import { assertSafeHref } from './safe-href.js';
 export { assertSafeHref } from './safe-href.js';
 
 /**
- * Slide del hero (carrusel) del home de trebol-web: imagen de fondo, título,
- * descripción y dos botones. Se editan desde el admin en "Home › Hero".
+ * Hero (carousel) slide of the trebol-web home: background image, title,
+ * description and two buttons. Edited in the admin under "Home › Hero".
  */
 export interface CallToAction {
   label: string;
   href: string;
 }
 
-/** Lo que se edita en el formulario (la imagen se sube aparte). */
+/** What is edited in the form (the image is uploaded separately). */
 export interface HeroSlideContent {
   title: string;
   text: string;
   primaryCta: CallToAction;
   secondaryCta: CallToAction;
-  /** Solo los activos se muestran en el sitio. */
+  /** Only active ones are shown on the site. */
   isActive: boolean;
 }
 
 export interface HeroSlide extends HeroSlideContent {
   id: string;
-  /** Orden en el carrusel: 0 = primero. */
+  /** Order in the carousel: 0 = first. */
   position: number;
-  /** Clave del archivo en el almacenamiento; null = sin imagen propia. */
+  /** File key in storage; null = no custom image. */
   imageKey: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-/** Más slides cansan al visitante y vuelven pesada la portada. */
+/** More slides tire visitors and make the home page heavy. */
 export const MAX_HERO_SLIDES = 10;
 
 function normalizeCta(cta: CallToAction, field: string): CallToAction {
   const normalized = { label: cta.label.trim(), href: cta.href.trim() };
   if (!normalized.label)
-    throw new BusinessRuleError(`${field}: el texto es obligatorio`);
+    throw new BusinessRuleError(`${field}: text is required`);
   assertSafeHref(normalized.href, field);
   return normalized;
 }
 
-/** Limpia y valida el contenido editable de un slide. */
+/** Cleans and validates a slide's editable content. */
 export function normalizeHeroSlideContent(
   input: HeroSlideContent,
 ): HeroSlideContent {
   const title = input.title.trim();
   const text = input.text.trim();
-  if (!title) throw new BusinessRuleError('El título es obligatorio');
-  if (!text) throw new BusinessRuleError('La descripción es obligatoria');
+  if (!title) throw new BusinessRuleError('Title is required');
+  if (!text) throw new BusinessRuleError('Description is required');
   return {
     title,
     text,
-    primaryCta: normalizeCta(input.primaryCta, 'Botón principal'),
-    secondaryCta: normalizeCta(input.secondaryCta, 'Botón secundario'),
+    primaryCta: normalizeCta(input.primaryCta, 'Primary button'),
+    secondaryCta: normalizeCta(input.secondaryCta, 'Secondary button'),
     isActive: input.isActive,
   };
 }
@@ -63,7 +63,7 @@ export function normalizeHeroSlideContent(
 export function assertCanAddSlide(currentCount: number): void {
   if (currentCount >= MAX_HERO_SLIDES) {
     throw new BusinessRuleError(
-      `El hero admite hasta ${MAX_HERO_SLIDES} slides. Borra o reutiliza uno existente.`,
+      `The hero allows up to ${MAX_HERO_SLIDES} slides. Delete or reuse an existing one.`,
     );
   }
 }

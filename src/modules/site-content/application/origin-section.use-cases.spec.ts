@@ -11,10 +11,10 @@ import {
 } from './origin-section.use-cases.js';
 
 const content: OriginContent = {
-  eyebrow: ' Nuestro origen ',
-  title: ' El valle ',
-  text: ' Texto ',
-  cta: { label: ' Conócenos ', href: ' /farm ' },
+  eyebrow: ' Our roots ',
+  title: ' The valley ',
+  text: ' Text ',
+  cta: { label: ' Meet us ', href: ' /farm ' },
 };
 
 function setup() {
@@ -31,32 +31,32 @@ function setup() {
 }
 
 describe('Our Origin', () => {
-  it('sin editar devuelve el contenido por defecto, sin imagen propia', async () => {
+  it('unedited, returns the default content, without a custom image', async () => {
     const { get } = setup();
     expect(await get.execute()).toMatchObject({ title: DEFAULT_ORIGIN.title, imageUrl: null, updatedAt: null });
   });
 
-  it('guarda el contenido recortado y conserva la imagen', async () => {
+  it('saves the trimmed content and keeps the image', async () => {
     const { update, setImage, get } = setup();
     await setImage.execute('site/home/origin/a.jpg');
     await update.execute(content);
     expect(await get.execute()).toMatchObject({
-      eyebrow: 'Nuestro origen',
-      title: 'El valle',
-      text: 'Texto',
-      cta: { label: 'Conócenos', href: '/farm' },
+      eyebrow: 'Our roots',
+      title: 'The valley',
+      text: 'Text',
+      cta: { label: 'Meet us', href: '/farm' },
       imageUrl: 'http://cdn.test/media/site/home/origin/a.jpg',
     });
   });
 
-  it('subir la imagen antes de editar parte del contenido por defecto', async () => {
+  it('uploading the image before editing starts from the default content', async () => {
     const { setImage } = setup();
     const view = await setImage.execute('site/home/origin/a.jpg');
     expect(view.title).toBe(DEFAULT_ORIGIN.title);
     expect(view.updatedAt).toBeInstanceOf(Date);
   });
 
-  it('cambiar la imagen borra la anterior; quitarla la borra y vuelve a null', async () => {
+  it('changing the image deletes the previous one; removing it deletes it and goes back to null', async () => {
     const { setImage, removeImage, del } = setup();
     await setImage.execute('site/home/origin/a.jpg');
     await setImage.execute('site/home/origin/b.jpg');
@@ -65,7 +65,7 @@ describe('Our Origin', () => {
     expect(del).toHaveBeenCalledWith('site/home/origin/b.jpg');
   });
 
-  it('bloquea enlaces peligrosos en el botón', async () => {
+  it('blocks dangerous links in the button', async () => {
     const { update } = setup();
     await expect(
       update.execute({ ...content, cta: { label: 'X', href: 'javascript:alert(1)' } }),

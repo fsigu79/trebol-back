@@ -19,9 +19,9 @@ const content: CertificationsContent = {
   intro: ' Intro ',
   cta: { label: ' Quality ', href: ' /quality ' },
   items: [
-    { name: ' Flor Ecuador ', text: ' Texto 1 ' },
-    { name: ' Rainforest Alliance ', text: ' Texto 2 ' },
-    { name: ' BASC ', text: ' Texto 3 ' },
+    { name: ' Flor Ecuador ', text: ' Text 1 ' },
+    { name: ' Rainforest Alliance ', text: ' Text 2 ' },
+    { name: ' BASC ', text: ' Text 3 ' },
   ],
 };
 
@@ -38,44 +38,44 @@ function setup() {
   };
 }
 
-describe('Certificaciones', () => {
-  it('sin editar devuelve las dos certificaciones actuales del sitio', async () => {
+describe('Certifications', () => {
+  it('unedited, returns the two current certifications of the site', async () => {
     const view = await setup().get.execute();
     expect(view.items.map((i) => i.name)).toEqual(['Flor Ecuador', 'BASC Certified']);
     expect(view).toMatchObject({ title: DEFAULT_CERTIFICATIONS.title, imageUrl: null, updatedAt: null });
   });
 
-  it('guarda la lista recortada, en orden, y conserva la imagen', async () => {
+  it('saves the trimmed list, in order, and keeps the image', async () => {
     const { update, setImage, get } = setup();
     await setImage.execute('site/home/certifications/a.jpg');
     await update.execute(content);
     const view = await get.execute();
     expect(view.items).toEqual([
-      { name: 'Flor Ecuador', text: 'Texto 1' },
-      { name: 'Rainforest Alliance', text: 'Texto 2' },
-      { name: 'BASC', text: 'Texto 3' },
+      { name: 'Flor Ecuador', text: 'Text 1' },
+      { name: 'Rainforest Alliance', text: 'Text 2' },
+      { name: 'BASC', text: 'Text 3' },
     ]);
     expect(view.cta).toEqual({ label: 'Quality', href: '/quality' });
     expect(view.imageUrl).toBe('http://cdn.test/media/site/home/certifications/a.jpg');
   });
 
-  it(`exige entre 1 y ${MAX_CERTIFICATIONS} certificaciones, cada una con nombre y texto`, async () => {
+  it(`requires 1 to ${MAX_CERTIFICATIONS} certifications, each with a name and text`, async () => {
     const { update } = setup();
-    await expect(update.execute({ ...content, items: [] })).rejects.toThrow(/al menos una/);
+    await expect(update.execute({ ...content, items: [] })).rejects.toThrow(/at least one/);
     const five = Array.from({ length: 5 }, (_, i) => ({ name: `C${i}`, text: 'x' }));
-    await expect(update.execute({ ...content, items: five })).rejects.toThrow(/hasta 4/);
+    await expect(update.execute({ ...content, items: five })).rejects.toThrow(/up to 4/);
     await expect(update.execute({ ...content, items: [{ name: 'X', text: ' ' }] })).rejects.toThrow(
       BusinessRuleError,
     );
   });
 
-  it('bloquea enlaces peligrosos en el botón', async () => {
+  it('blocks dangerous links in the button', async () => {
     await expect(
       setup().update.execute({ ...content, cta: { label: 'X', href: 'javascript:alert(1)' } }),
     ).rejects.toThrow(BusinessRuleError);
   });
 
-  it('cambiar la imagen borra la anterior; quitarla la borra', async () => {
+  it('changing the image deletes the previous one; removing it deletes it', async () => {
     const { setImage, removeImage, del } = setup();
     await setImage.execute('site/home/certifications/a.jpg');
     await setImage.execute('site/home/certifications/b.jpg');

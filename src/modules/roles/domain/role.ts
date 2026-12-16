@@ -32,7 +32,7 @@ export interface RoleChanges {
   description?: string | null;
 }
 
-// ---- Reglas del dominio ----
+// ---- Domain rules ----
 
 export function normalizeRoleCode(code: string): string {
   return code.trim().toUpperCase();
@@ -41,15 +41,15 @@ export function normalizeRoleCode(code: string): string {
 export function assertPermissionsExist(codes: string[]): void {
   const unknown = codes.filter((c) => !ALL_PERMISSION_CODES.includes(c));
   if (unknown.length > 0) {
-    throw new NotFoundError(`Permisos inexistentes: ${unknown.join(', ')}`);
+    throw new NotFoundError(`Unknown permissions: ${unknown.join(', ')}`);
   }
 }
 
-/** SUPER_ADMIN tiene acceso total por definición: sus permisos no se editan. */
+/** SUPER_ADMIN has full access by definition: its permissions aren't edited. */
 export function assertPermissionsEditable(role: Role): void {
   if (role.code === SUPER_ADMIN_ROLE) {
     throw new BusinessRuleError(
-      'Los permisos del rol SUPER_ADMIN no se pueden modificar',
+      'The SUPER_ADMIN role permissions cannot be changed',
     );
   }
 }
@@ -57,12 +57,12 @@ export function assertPermissionsEditable(role: Role): void {
 export function assertDeletable(role: Role): void {
   if (role.isSystem) {
     throw new BusinessRuleError(
-      `El rol ${role.code} es del sistema y no se puede eliminar`,
+      `The ${role.code} role is a system role and cannot be deleted`,
     );
   }
   if (role.userCount > 0) {
     throw new ConflictError(
-      `El rol ${role.code} está asignado a ${role.userCount} usuario(s); quítalo de ellos antes de eliminarlo`,
+      `The ${role.code} role is assigned to ${role.userCount} user(s); remove it from them before deleting it`,
     );
   }
 }

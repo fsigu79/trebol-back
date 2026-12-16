@@ -26,11 +26,11 @@ abstract class RoleUseCase {
 
   protected async getOrFail(id: string): Promise<Role> {
     const role = await this.roles.findById(id);
-    if (!role) throw new NotFoundError('Rol no encontrado');
+    if (!role) throw new NotFoundError('Role not found');
     return role;
   }
 
-  /** Para cambiar un rol, el actor debe tener todos sus permisos (y ser SUPER_ADMIN si es ese rol). */
+  /** To change a role, the actor must have all its permissions (and be SUPER_ADMIN if it's that role). */
   protected async getManageable(actor: Actor, id: string, action: string): Promise<Role> {
     const role = await this.getOrFail(id);
     assertCanManageRoles(actor, [role], action);
@@ -69,9 +69,9 @@ export class CreateRoleUseCase extends RoleUseCase {
 @Injectable()
 export class UpdateRoleUseCase extends RoleUseCase {
   async execute(actor: Actor, id: string, changes: RoleChanges): Promise<Role> {
-    await this.getManageable(actor, id, 'editar este rol');
+    await this.getManageable(actor, id, 'edit this role');
     const role = await this.roles.update(id, changes);
-    if (!role) throw new NotFoundError('Rol no encontrado');
+    if (!role) throw new NotFoundError('Role not found');
     return role;
   }
 }
@@ -83,7 +83,7 @@ export class SetRolePermissionsUseCase extends RoleUseCase {
     assertPermissionsEditable(role);
     const permissions = [...new Set(permissionCodes)];
     assertPermissionsExist(permissions);
-    // Los que tiene (se podrían quitar) y los nuevos: el actor debe tenerlos todos.
+    // The ones it has (they could be removed) and the new ones: the actor must have them all.
     assertCanGrantPermissions(actor, [...role.permissions, ...permissions]);
     await this.roles.setPermissions(id, permissions);
     return this.getOrFail(id);
@@ -93,9 +93,9 @@ export class SetRolePermissionsUseCase extends RoleUseCase {
 @Injectable()
 export class DeleteRoleUseCase extends RoleUseCase {
   async execute(actor: Actor, id: string): Promise<void> {
-    assertDeletable(await this.getManageable(actor, id, 'eliminar este rol'));
-    // Si alguien lo asignó justo ahora, la FK con cascade lo quitaría: aceptable para un panel admin.
+    assertDeletable(await this.getManageable(actor, id, 'delete this role'));
+    // If someone just assigned it, the cascading FK would remove it: acceptable for an admin panel.
     if (!(await this.roles.delete(id)))
-      throw new NotFoundError('Rol no encontrado');
+      throw new NotFoundError('Role not found');
   }
 }

@@ -4,11 +4,11 @@ import { isAllowedOrigin } from './cors.js';
 const LIST = ['http://localhost:4200', 'https://www.trebolroses.com/'];
 
 describe('isAllowedOrigin', () => {
-  it('permite peticiones sin Origin (curl, Postman)', () => {
+  it('allows requests without Origin (curl, Postman)', () => {
     expect(isAllowedOrigin(undefined, LIST, false)).toBe(true);
   });
 
-  it('permite los orígenes de CORS_ORIGINS aunque tengan / final o mayúsculas', () => {
+  it('allows CORS_ORIGINS origins even with a trailing / or uppercase', () => {
     expect(isAllowedOrigin('https://www.trebolroses.com', LIST, false)).toBe(true);
     expect(isAllowedOrigin('HTTP://LOCALHOST:4200', LIST, false)).toBe(true);
   });
@@ -20,7 +20,7 @@ describe('isAllowedOrigin', () => {
     'http://192.168.1.50:4200',
     'http://10.0.0.8:4201',
     'http://172.20.1.2:4200',
-  ])('en desarrollo permite %s (esta máquina o red local)', (origin) => {
+  ])('in development allows %s (this machine or local network)', (origin) => {
     expect(isAllowedOrigin(origin, LIST, true)).toBe(true);
   });
 
@@ -30,11 +30,11 @@ describe('isAllowedOrigin', () => {
     'http://192.168.1.50.evil.com',
     'http://172.32.0.1:4200',
     'null',
-  ])('en desarrollo rechaza %s', (origin) => {
+  ])('in development rejects %s', (origin) => {
     expect(isAllowedOrigin(origin, LIST, true)).toBe(false);
   });
 
-  it('en producción solo permite la lista', () => {
+  it('in production only allows the list', () => {
     expect(isAllowedOrigin('http://127.0.0.1:4200', LIST, false)).toBe(false);
     expect(isAllowedOrigin('http://192.168.1.50:4200', LIST, false)).toBe(false);
   });

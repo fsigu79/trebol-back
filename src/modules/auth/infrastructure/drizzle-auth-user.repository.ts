@@ -33,7 +33,7 @@ export class DrizzleAuthUserRepository implements AuthUserRepository {
       .where(and(eq(users.id, id), eq(users.isActive, true)));
     if (!user) return null;
 
-    // Roles y permisos en una sola consulta (LEFT JOIN: un rol puede no tener permisos).
+    // Roles and permissions in a single query (LEFT JOIN: a role may have no permissions).
     const rows = await this.db
       .select({ role: roles.code, permission: rolePermissions.permissionCode })
       .from(userRoles)

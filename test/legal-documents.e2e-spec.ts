@@ -1,6 +1,6 @@
 /**
- * E2E de los documentos legales: la app real (guards y validación),
- * con el repositorio en memoria en lugar de PostgreSQL.
+ * Legal documents E2E: the real app (guards and validation),
+ * with the in-memory repository instead of PostgreSQL.
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,7 +15,7 @@ import { InMemoryLegalDocumentRepository } from '../src/modules/site-content/tes
 const storageRoot = mkdtempSync(join(tmpdir(), 'trebol-e2e-legal-'));
 Object.assign(process.env, {
   NODE_ENV: 'test',
-  DATABASE_URL: 'postgresql://e2e:e2e@127.0.0.1:1/e2e', // nunca se usa: no hay consultas reales
+  DATABASE_URL: 'postgresql://e2e:e2e@127.0.0.1:1/e2e', // never used: there are no real queries
   APP_URL: 'http://api.test',
   STORAGE_ROOT: storageRoot,
 });
@@ -43,7 +43,7 @@ const USERS: Record<string, AuthUser> = {
   viewer: user(2, ['VENTAS'], ['users.read']),
 };
 
-describe('Documentos legales (e2e)', () => {
+describe('Legal documents (e2e)', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
   const token: Record<string, string> = {};
@@ -89,7 +89,7 @@ describe('Documentos legales (e2e)', () => {
     rmSync(storageRoot, { recursive: true, force: true });
   });
 
-  it('GET público: textos por defecto de cada documento; otro tipo => 400', async () => {
+  it('public GET: default texts of each document; any other kind => 400', async () => {
     const privacy = await http.get(`${BASE}/privacy-policy`).expect(200);
     expect(privacy.body).toMatchObject({
       title: 'Privacy Policy',
@@ -101,7 +101,7 @@ describe('Documentos legales (e2e)', () => {
     await http.get(`${BASE}/cookies`).expect(400);
   });
 
-  it('editar exige sesión (401) y permiso (403)', async () => {
+  it('editing requires a session (401) and permission (403)', async () => {
     await http.put(`${BASE}/privacy-policy`).send(body).expect(401);
     await http
       .put(`${BASE}/privacy-policy`)
@@ -110,7 +110,7 @@ describe('Documentos legales (e2e)', () => {
       .expect(403);
   });
 
-  it('valida el cuerpo (400) y bloquea enlaces peligrosos (422)', async () => {
+  it('validates the body (400) and blocks dangerous links (422)', async () => {
     const put = (b: object) =>
       http.put(`${BASE}/privacy-policy`).set(auth('admin')).send(b);
     await put({ ...body, title: '' }).expect(400);
@@ -123,7 +123,7 @@ describe('Documentos legales (e2e)', () => {
     }).expect(422);
   });
 
-  it('publica y el GET público devuelve lo guardado', async () => {
+  it('publishes and the public GET returns what was saved', async () => {
     const saved = await http
       .put(`${BASE}/privacy-policy`)
       .set(auth('admin'))

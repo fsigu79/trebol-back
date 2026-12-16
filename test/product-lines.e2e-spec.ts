@@ -1,6 +1,6 @@
 /**
- * E2E de "Explore Our Product Lines": la app real (guards, validación, subida y servido
- * de imágenes), con repositorios en memoria en lugar de PostgreSQL.
+ * "Explore Our Product Lines" e2e: the real app (guards, validation, image upload and serving)
+ * with in-memory repositories instead of PostgreSQL.
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,7 +18,7 @@ import {
 const storageRoot = mkdtempSync(join(tmpdir(), 'trebol-e2e-lines-'));
 Object.assign(process.env, {
   NODE_ENV: 'test',
-  DATABASE_URL: 'postgresql://e2e:e2e@127.0.0.1:1/e2e', // nunca se usa: no hay consultas reales
+  DATABASE_URL: 'postgresql://e2e:e2e@127.0.0.1:1/e2e', // never used: there are no real queries
   APP_URL: 'http://api.test',
   STORAGE_ROOT: storageRoot,
 });
@@ -33,7 +33,7 @@ const { PRODUCT_LINE_REPOSITORY, PRODUCT_LINES_HEADER_REPOSITORY } = await impor
   '../src/modules/site-content/domain/product-line.repository.js'
 );
 
-/** PNG 1×1 válido. */
+/** Valid 1×1 PNG. */
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
@@ -60,7 +60,7 @@ const USERS: Record<string, AuthUser> = {
   },
 };
 
-describe('Product lines del home (e2e)', () => {
+describe('Home product lines (e2e)', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
   const lines = new InMemoryProductLineRepository();
@@ -98,12 +98,12 @@ describe('Product lines del home (e2e)', () => {
     rmSync(storageRoot, { recursive: true, force: true });
   });
 
-  it('GET público: título por defecto y sin líneas', async () => {
+  it('public GET: default title and no lines', async () => {
     const res = await http.get(BASE).expect(200);
     expect(res.body).toEqual({ title: 'Explore Our Product Lines', text: expect.any(String), lines: [] });
   });
 
-  it('escribir exige sesión (401) y el permiso (403)', async () => {
+  it('writing requires a session (401) and the permission (403)', async () => {
     await http.post(`${BASE}/lines`).send(body('X')).expect(401);
     await http.post(`${BASE}/lines`).set(auth('viewer')).send(body('X')).expect(403);
     await http.put(`${BASE}/header`).set(auth('viewer')).send({ title: 'T', text: 'X' }).expect(403);
@@ -111,21 +111,21 @@ describe('Product lines del home (e2e)', () => {
     expect(lines.lines.size).toBe(0);
   });
 
-  it('crea hasta 4 líneas; la quinta da 422', async () => {
+  it('creates up to 4 lines; the fifth gets 422', async () => {
     for (const name of ['Fresh-Cut Roses', 'Tinted Roses', 'Bouquets', 'Flowers & Greenery']) {
       const res = await http.post(`${BASE}/lines`).set(auth('admin')).send(body(name)).expect(201);
       ids.push(res.body.id);
     }
-    const res = await http.post(`${BASE}/lines`).set(auth('admin')).send(body('Quinta')).expect(422);
-    expect(res.body.message).toMatch(/hasta 4/);
+    const res = await http.post(`${BASE}/lines`).set(auth('admin')).send(body('Fifth')).expect(422);
+    expect(res.body.message).toMatch(/up to 4/);
   });
 
-  it('valida el cuerpo (400) y bloquea enlaces peligrosos (422)', async () => {
+  it('validates the body (400) and blocks dangerous links (422)', async () => {
     await http.post(`${BASE}/lines`).set(auth('admin')).send({ ...body('X'), name: '' }).expect(400);
     await http.put(`${BASE}/lines/${ids[0]}`).set(auth('admin')).send({ ...body('X'), href: 'javascript:alert(1)' }).expect(422);
   });
 
-  it('edita título de la sección, una línea y su estado', async () => {
+  it('edits the section title, a line and its status', async () => {
     await http.put(`${BASE}/header`).set(auth('admin')).send({ title: 'Our Lines', text: 'Everything for your box.' }).expect(200);
     await http.put(`${BASE}/lines/${ids[1]}`).set(auth('admin')).send({ ...body('Tinted Roses'), href: '/catalog/tinted' }).expect(200);
     await http.put(`${BASE}/lines/${ids[3]}`).set(auth('admin')).send(body('Flowers & Greenery', false)).expect(200);
@@ -136,15 +136,15 @@ describe('Product lines del home (e2e)', () => {
     expect(pub.body.lines[1].href).toBe('/catalog/tinted');
   });
 
-  it('sube la imagen de una línea y la sirve en /media; rechaza no-imágenes', async () => {
-    await http.post(`${BASE}/lines/${ids[0]}/image`).set(auth('admin')).attach('image', Buffer.from('hola'), 'x.png').expect(415);
-    const res = await http.post(`${BASE}/lines/${ids[0]}/image`).set(auth('admin')).attach('image', PNG, 'rosas.png').expect(200);
+  it('uploads a line image and serves it at /media; rejects non-images', async () => {
+    await http.post(`${BASE}/lines/${ids[0]}/image`).set(auth('admin')).attach('image', Buffer.from('hello'), 'x.png').expect(415);
+    const res = await http.post(`${BASE}/lines/${ids[0]}/image`).set(auth('admin')).attach('image', PNG, 'roses.png').expect(200);
     expect(res.body.imageUrl).toMatch(/^http:\/\/api\.test\/media\/site\/home\/product-lines\/[a-f0-9-]{36}\.png$/);
     const img = await http.get(new URL(res.body.imageUrl).pathname).expect(200);
     expect(img.headers['cross-origin-resource-policy']).toBe('cross-origin');
   });
 
-  it('reordena y borra (con su imagen)', async () => {
+  it('reorders and deletes (with its image)', async () => {
     const reordered = await http.put(`${BASE}/order`).set(auth('admin')).send({ ids: [ids[2], ids[0], ids[1], ids[3]] }).expect(200);
     expect(reordered.body.map((l: { name: string }) => l.name)).toEqual(['Bouquets', 'Fresh-Cut Roses', 'Tinted Roses', 'Flowers & Greenery']);
 

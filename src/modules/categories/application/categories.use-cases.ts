@@ -18,7 +18,7 @@ export interface CategoryView {
   updatedAt: Date;
 }
 
-const notFound = () => new NotFoundError('La categoría no existe o ya fue borrada');
+const notFound = () => new NotFoundError('The category does not exist or was already deleted');
 
 const toView = (c: Category): CategoryView => ({
   id: c.id,
@@ -39,13 +39,13 @@ export class ListCategoriesUseCase extends CategoryUseCase {
   }
 }
 
-/** Lo que ve el sitio público: solo el nombre de las activas. */
+/** What the public site sees: only the name of active ones. */
 export interface PublishedCategory {
   id: string;
   name: string;
 }
 
-/** Categorías activas, por nombre, para el menú "Products" del sitio. */
+/** Active categories, by name, for the site's "Products" menu. */
 @Injectable()
 export class ListPublishedCategoriesUseCase extends CategoryUseCase {
   async execute(): Promise<PublishedCategory[]> {
@@ -84,7 +84,7 @@ export class DeleteCategoryUseCase extends CategoryUseCase {
     const category = await this.categories.findById(id);
     if (!category) throw notFound();
     assertCanDeleteCategory(category);
-    // Si alguien la asignó justo ahora, el repositorio también lo rechaza (clave foránea).
+    // If someone assigned it just now, the repository rejects it too (foreign key).
     if (!(await this.categories.delete(id))) throw notFound();
   }
 }

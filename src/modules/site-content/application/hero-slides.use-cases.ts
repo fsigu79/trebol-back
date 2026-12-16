@@ -16,11 +16,11 @@ import {
   type HeroSlideRepository,
 } from '../domain/hero-slide.repository.js';
 
-/** Lo que reciben trebol-web y el admin: el slide con la URL pública de su imagen. */
+/** What trebol-web and the admin receive: the slide with the public URL of its image. */
 export interface HeroSlideView extends HeroSlideContent {
   id: string;
   position: number;
-  /** null = sin imagen propia. */
+  /** null = no custom image. */
   imageUrl: string | null;
   updatedAt: Date;
 }
@@ -51,16 +51,16 @@ abstract class HeroSlideUseCase {
     return slide;
   }
 
-  /** Borrar un archivo viejo es limpieza: si falla, el cambio del usuario no debe fallar. */
+  /** Deleting an old file is cleanup: if it fails, the user's change must not fail. */
   protected async deleteQuietly(key: string | null): Promise<void> {
     if (!key) return;
     await this.media.delete(key).catch(() => undefined);
   }
 }
 
-const notFound = () => new NotFoundError('El slide no existe o ya fue borrado');
+const notFound = () => new NotFoundError('The slide does not exist or was already deleted');
 
-/** Público (trebol-web): solo los activos, en orden. */
+/** Public (trebol-web): only active ones, in order. */
 @Injectable()
 export class ListPublishedHeroSlidesUseCase extends HeroSlideUseCase {
   async execute(): Promise<HeroSlideView[]> {
@@ -69,7 +69,7 @@ export class ListPublishedHeroSlidesUseCase extends HeroSlideUseCase {
   }
 }
 
-/** Admin: todos, activos e inactivos, en orden. */
+/** Admin: all of them, active and inactive, in order. */
 @Injectable()
 export class ListHeroSlidesUseCase extends HeroSlideUseCase {
   async execute(): Promise<HeroSlideView[]> {
@@ -114,16 +114,16 @@ export class DeleteHeroSlideUseCase extends HeroSlideUseCase {
 
 @Injectable()
 export class SetHeroSlideImageUseCase extends HeroSlideUseCase {
-  /** `imageKey`: el archivo que el adaptador HTTP acaba de guardar. */
+  /** `imageKey`: the file the HTTP adapter just saved. */
   async execute(id: string, imageKey: string): Promise<HeroSlideView> {
     let saved: HeroSlide | null;
     let previousKey: string | null;
     try {
       previousKey = (await this.require(id)).imageKey;
       saved = await this.slides.update(id, { imageKey });
-      if (!saved) throw notFound(); // lo borraron mientras se subía
+      if (!saved) throw notFound(); // deleted while uploading
     } catch (error) {
-      await this.deleteQuietly(imageKey); // no dejar el archivo nuevo huérfano
+      await this.deleteQuietly(imageKey); // don't leave the new file orphaned
       throw error;
     }
     if (previousKey !== imageKey) await this.deleteQuietly(previousKey);

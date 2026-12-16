@@ -53,7 +53,7 @@ export class DrizzleRoleRepository implements RoleRepository {
       return (await this.findById(id))!;
     } catch (error) {
       if (uniqueViolation(error))
-        throw new ConflictError(`Ya existe un rol con el código ${input.code}`);
+        throw new ConflictError(`A role with code ${input.code} already exists`);
       throw error;
     }
   }
@@ -112,7 +112,7 @@ export class DrizzleRoleRepository implements RoleRepository {
     return deleted.length > 0;
   }
 
-  /** Una sola consulta para los permisos de todos los roles (sin N+1). */
+  /** A single query for the permissions of all roles (no N+1). */
   private async withPermissions(
     rows: Omit<Role, 'permissions'>[],
   ): Promise<Role[]> {

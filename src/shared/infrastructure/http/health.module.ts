@@ -3,12 +3,12 @@ import { Public } from '@nestjs/authentication';
 import { ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 
-@ApiTags('Salud')
+@ApiTags('Health')
 @Public()
 @SkipThrottle()
 @Controller('health')
 export class HealthController {
-  /** El proceso responde (liveness). No toca la base de datos. */
+  /** The process responds (liveness). Doesn't touch the database. */
   @Get()
   check() {
     return { status: 'ok' };

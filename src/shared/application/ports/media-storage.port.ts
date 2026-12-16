@@ -1,11 +1,11 @@
 /**
- * Puerto para archivos públicos ya almacenados (imágenes del sitio).
- * La subida la hace el adaptador HTTP; el dominio solo guarda la clave del archivo.
+ * Port for public files already stored (site images).
+ * The HTTP adapter handles the upload; the domain only stores the file key.
  */
 export interface MediaStorage {
-  /** URL pública del archivo. */
+  /** Public URL of the file. */
   url(key: string): string;
-  /** Borra el archivo. No falla si ya no existe. */
+  /** Deletes the file. Doesn't fail if it no longer exists. */
   delete(key: string): Promise<void>;
 }
 

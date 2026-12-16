@@ -1,6 +1,6 @@
 /**
- * Cierra todas las sesiones de un usuario, p. ej. al desactivarlo o al cambiar su contraseña.
- * Rige en la siguiente petición: cada una valida la sesión contra la base.
+ * Ends all of a user's sessions, e.g. when deactivating them or changing their password.
+ * Takes effect on the next request: each one validates the session against the database.
  */
 export interface SessionRevokerPort {
   revokeAll(userId: string): Promise<void>;

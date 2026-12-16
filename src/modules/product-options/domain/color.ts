@@ -6,10 +6,10 @@ import {
   type ProductOption,
 } from './product-option.js';
 
-/** Color en que se ofrece un producto (p. ej. "Rojo", #C8102E). */
+/** Color a product is offered in (e.g. "Red", #C8102E). */
 export interface ColorInput {
   name: string;
-  /** `#RRGGBB`, guardado en mayúsculas. */
+  /** `#RRGGBB`, stored in uppercase. */
   hex: string;
 }
 
@@ -19,9 +19,9 @@ const HEX = /^#[0-9A-F]{6}$/;
 
 export function normalizeColor(input: ColorInput): ColorInput {
   const hex = input.hex.trim().toUpperCase();
-  if (!HEX.test(hex)) throw new BusinessRuleError('El color debe tener el formato #RRGGBB');
-  return { name: normalizeRequiredText(input.name, 'El nombre', MAX_OPTION_NAME), hex };
+  if (!HEX.test(hex)) throw new BusinessRuleError('The color must use the #RRGGBB format');
+  return { name: normalizeRequiredText(input.name, 'Name', MAX_OPTION_NAME), hex };
 }
 
-export const colorInUse = (count?: number) => optionInUse(count, 'este color');
-export const duplicateColor = () => new ConflictError('Ya existe un color con ese nombre');
+export const colorInUse = (count?: number) => optionInUse(count, 'this color');
+export const duplicateColor = () => new ConflictError('A color with that name already exists');

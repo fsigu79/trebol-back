@@ -6,7 +6,7 @@ const SUPER: Actor = { id: 's', roles: ['SUPER_ADMIN'], permissions: [] };
 const EDITOR: Actor = { id: 'e', roles: ['EDITOR'], permissions: ['roles.read', 'roles.assign-permissions', 'products.read'] };
 
 describe('access-rules', () => {
-  it('solo se otorgan permisos que uno tiene', () => {
+  it('only permissions you have can be granted', () => {
     expect(() => assertCanGrantPermissions(EDITOR, ['products.read'])).not.toThrow();
     expect(() => assertCanGrantPermissions(EDITOR, ['products.read', 'users.delete'])).toThrow(
       ForbiddenError,
@@ -14,7 +14,7 @@ describe('access-rules', () => {
     expect(() => assertCanGrantPermissions(SUPER, ['users.delete'])).not.toThrow();
   });
 
-  it('el error lista los permisos que faltan', () => {
+  it('the error lists the missing permissions', () => {
     try {
       assertCanGrantPermissions(EDITOR, ['users.delete', 'users.delete', 'roles.read']);
       expect.unreachable();
@@ -23,19 +23,19 @@ describe('access-rules', () => {
     }
   });
 
-  it('el rol SUPER_ADMIN solo lo maneja un SUPER_ADMIN, aunque no tenga permisos guardados', () => {
+  it('only a SUPER_ADMIN manages the SUPER_ADMIN role, even with no stored permissions', () => {
     const sa = { code: 'SUPER_ADMIN', permissions: [] };
-    expect(() => assertCanManageRoles(EDITOR, [sa], 'asignar')).toThrow(/Solo un SUPER_ADMIN/);
-    expect(() => assertCanManageRoles(SUPER, [sa], 'asignar')).not.toThrow();
+    expect(() => assertCanManageRoles(EDITOR, [sa], 'assign')).toThrow(/Only a SUPER_ADMIN/);
+    expect(() => assertCanManageRoles(SUPER, [sa], 'assign')).not.toThrow();
   });
 
-  it('un rol se maneja si uno tiene todos sus permisos', () => {
+  it('a role can be managed if you have all its permissions', () => {
     expect(() =>
-      assertCanManageRoles(EDITOR, [{ code: 'LECTOR', permissions: ['products.read'] }], 'asignar'),
+      assertCanManageRoles(EDITOR, [{ code: 'READER', permissions: ['products.read'] }], 'assign'),
     ).not.toThrow();
     expect(() =>
-      assertCanManageRoles(EDITOR, [{ code: 'X', permissions: ['products.delete'] }], 'asignar'),
+      assertCanManageRoles(EDITOR, [{ code: 'X', permissions: ['products.delete'] }], 'assign'),
     ).toThrow(ForbiddenError);
-    expect(() => assertCanManageRoles(EDITOR, [], 'asignar')).not.toThrow();
+    expect(() => assertCanManageRoles(EDITOR, [], 'assign')).not.toThrow();
   });
 });

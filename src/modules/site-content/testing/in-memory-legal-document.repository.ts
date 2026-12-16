@@ -5,7 +5,7 @@ import type {
 } from '../domain/legal-document.js';
 import type { LegalDocumentRepository } from '../domain/legal-document.repository.js';
 
-/** Para pruebas (unitarias y e2e): mismo contrato que el repositorio Drizzle. */
+/** For tests (unit and e2e): same contract as the Drizzle repository. */
 export class InMemoryLegalDocumentRepository implements LegalDocumentRepository {
   readonly stored = new Map<LegalDocumentKind, LegalDocument>();
 

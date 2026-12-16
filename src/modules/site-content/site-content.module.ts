@@ -72,9 +72,9 @@ import { DrizzleLegalDocumentRepository } from './infrastructure/drizzle-legal-d
 import { LegalDocumentsController } from './infrastructure/legal-documents.controller.js';
 
 /**
- * Contenido editable del sitio web (trebol-web), por sección.
- * Home: hero (carrusel de slides), product lines (grilla de 4 tarjetas), Our Origin, certificaciones y How to buy.
- * Legal: política de privacidad y términos de uso.
+ * Editable content of the website (trebol-web), by section.
+ * Home: hero (slide carousel), product lines (grid of 4 cards), Our Origin, certifications and How to buy.
+ * Legal: privacy policy and terms of use.
  */
 @Module({
   imports: [MediaStorageModule],

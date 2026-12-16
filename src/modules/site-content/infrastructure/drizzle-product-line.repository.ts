@@ -80,7 +80,7 @@ export class DrizzleProductLineRepository implements ProductLineRepository {
   }
 }
 
-/** Título y descripción de la sección, como JSON en site_sections ('home.product-lines'). */
+/** Section title and description, as JSON in site_sections ('home.product-lines'). */
 @Injectable()
 export class DrizzleProductLinesHeaderRepository implements ProductLinesHeaderRepository {
   constructor(@InjectDrizzle() private readonly db: Database) {}

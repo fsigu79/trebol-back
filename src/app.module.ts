@@ -22,15 +22,15 @@ import { UsersModule } from './modules/users/users.module.js';
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     DatabaseModule,
-    // El orden importa: los guards globales corren en el orden en que se importan.
-    // 1) autenticación (401), 2) autorización por permisos (403), 3) límite de peticiones.
+    // Order matters: global guards run in the order they are imported.
+    // 1) authentication (401), 2) permission-based authorization (403), 3) rate limiting.
     AuthenticationModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({
         session: {
           idleTtl: config.get('SESSION_IDLE_TTL', { infer: true }),
           absoluteTtl: config.get('SESSION_ABSOLUTE_TTL', { infer: true }),
-          // Strict: la cookie no viaja en ninguna petición que empiece en otro sitio.
+          // Strict: the cookie is never sent on a request that starts on another site.
           cookie: { sameSite: 'strict' },
           trustedOrigins: config.get('ADMIN_ORIGINS', { infer: true }),
           metadata: (request) => ({

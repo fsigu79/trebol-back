@@ -3,8 +3,8 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 /**
- * Límite global de 100 peticiones por minuto por IP; /auth/login lo endurece con @Throttle().
- * Se importa DESPUÉS de AuthenticationModule para que su guard corra tras la autenticación.
+ * Global limit of 100 requests per minute per IP; /auth/login tightens it with @Throttle().
+ * Imported AFTER AuthenticationModule so its guard runs after authentication.
  */
 @Module({
   imports: [

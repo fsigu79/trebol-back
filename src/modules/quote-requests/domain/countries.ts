@@ -1,8 +1,8 @@
 /**
- * Países que acepta el formulario público: exactamente los que ofrece el selector de trebol-web
- * (claves de DIAL_CODES en trebol-web/src/app/modules/quote/domain/models/countries.ts).
- * ISO 3166-1 alfa-2, más XK (Kosovo, código asignado por el usuario). Si el sitio agrega o quita
- * uno, se cambia aquí también.
+ * Countries the public form accepts: exactly the ones offered by the trebol-web selector
+ * (keys of DIAL_CODES in trebol-web/src/app/modules/quote/domain/models/countries.ts).
+ * ISO 3166-1 alpha-2, plus XK (Kosovo, user-assigned code). If the site adds or removes
+ * one, change it here too.
  */
 export const COUNTRY_CODES: readonly string[] = [
   'AD', 'AE', 'AF', 'AG', 'AI', 'AL', 'AM', 'AO', 'AR', 'AS', 'AT', 'AU', 'AW', 'AX', 'AZ',
@@ -26,7 +26,7 @@ export const COUNTRY_CODES: readonly string[] = [
 
 const COUNTRY_SET: ReadonlySet<string> = new Set(COUNTRY_CODES);
 
-/** True si es uno de los países del selector del sitio (en mayúsculas, p. ej. `US`). */
+/** True if it is one of the site selector's countries (uppercase, e.g. `US`). */
 export function isCountryCode(code: string): boolean {
   return COUNTRY_SET.has(code);
 }

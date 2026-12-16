@@ -11,12 +11,12 @@ import {
 } from '../domain/how-to-buy-section.js';
 import type { HowToBuySectionRepository } from '../domain/how-to-buy-section.repository.js';
 
-/** Lo que se guarda en site_sections.content (JSON). */
+/** What is stored in site_sections.content (JSON). */
 interface StoredHowToBuy extends HowToBuyContent {
   imageKey: string | null;
 }
 
-/** "How to buy" como JSON en site_sections ('home.how-to-buy'). */
+/** "How to buy" as JSON in site_sections ('home.how-to-buy'). */
 @Injectable()
 export class DrizzleHowToBuySectionRepository implements HowToBuySectionRepository {
   constructor(@InjectDrizzle() private readonly db: Database) {}

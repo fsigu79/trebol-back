@@ -1,151 +1,151 @@
 /**
- * Catálogo de permisos del sistema: la única fuente de verdad.
- * Para agregar uno: añádelo aquí y ejecuta `npm run db:seed`, que lo sincroniza con la base.
- * Los controladores lo exigen con `@RequirePermission(PERMISSIONS.USERS_CREATE)`.
+ * The system's permission catalog: the single source of truth.
+ * To add one: add it here and run `npm run db:seed`, which syncs it with the database.
+ * Controllers require it with `@RequirePermission(PERMISSIONS.USERS_CREATE)`.
  */
 export const PERMISSION_CATALOG = {
   USERS_READ: {
     code: 'users.read',
     module: 'users',
-    description: 'Ver usuarios',
+    description: 'View users',
   },
   USERS_CREATE: {
     code: 'users.create',
     module: 'users',
-    description: 'Crear usuarios',
+    description: 'Create users',
   },
   USERS_UPDATE: {
     code: 'users.update',
     module: 'users',
-    description: 'Editar usuarios y activarlos o desactivarlos',
+    description: 'Edit users and activate or deactivate them',
   },
   USERS_DELETE: {
     code: 'users.delete',
     module: 'users',
-    description: 'Eliminar usuarios',
+    description: 'Delete users',
   },
   USERS_ASSIGN_ROLES: {
     code: 'users.assign-roles',
     module: 'users',
-    description: 'Asignar roles a usuarios',
+    description: 'Assign roles to users',
   },
   USERS_RESET_PASSWORD: {
     code: 'users.reset-password',
     module: 'users',
-    description: 'Restablecer la contraseña de otros usuarios',
+    description: "Reset other users' passwords",
   },
 
-  ROLES_READ: { code: 'roles.read', module: 'roles', description: 'Ver roles' },
+  ROLES_READ: { code: 'roles.read', module: 'roles', description: 'View roles' },
   ROLES_CREATE: {
     code: 'roles.create',
     module: 'roles',
-    description: 'Crear roles',
+    description: 'Create roles',
   },
   ROLES_UPDATE: {
     code: 'roles.update',
     module: 'roles',
-    description: 'Editar roles',
+    description: 'Edit roles',
   },
   ROLES_DELETE: {
     code: 'roles.delete',
     module: 'roles',
-    description: 'Eliminar roles',
+    description: 'Delete roles',
   },
   ROLES_ASSIGN_PERMISSIONS: {
     code: 'roles.assign-permissions',
     module: 'roles',
-    description: 'Asignar permisos a roles',
+    description: 'Assign permissions to roles',
   },
 
   PERMISSIONS_READ: {
     code: 'permissions.read',
     module: 'permissions',
-    description: 'Ver el catálogo de permisos',
+    description: 'View the permission catalog',
   },
 
   CATEGORIES_READ: {
     code: 'categories.read',
     module: 'categories',
-    description: 'Ver categorías de productos',
+    description: 'View product categories',
   },
   CATEGORIES_CREATE: {
     code: 'categories.create',
     module: 'categories',
-    description: 'Crear categorías de productos',
+    description: 'Create product categories',
   },
   CATEGORIES_UPDATE: {
     code: 'categories.update',
     module: 'categories',
-    description: 'Renombrar categorías de productos',
+    description: 'Rename product categories',
   },
   CATEGORIES_DELETE: {
     code: 'categories.delete',
     module: 'categories',
-    description: 'Eliminar categorías que ningún producto use',
+    description: 'Delete categories no product uses',
   },
 
   PRODUCTS_READ: {
     code: 'products.read',
     module: 'products',
-    description: 'Ver productos',
+    description: 'View products',
   },
   PRODUCTS_CREATE: {
     code: 'products.create',
     module: 'products',
-    description: 'Crear productos',
+    description: 'Create products',
   },
   PRODUCTS_UPDATE: {
     code: 'products.update',
     module: 'products',
-    description: 'Editar productos, sus fotos, su orden y si están activos',
+    description: 'Edit products, their photos, their order and whether they are active',
   },
   PRODUCTS_DELETE: {
     code: 'products.delete',
     module: 'products',
-    description: 'Eliminar productos',
+    description: 'Delete products',
   },
 
   PRODUCT_OPTIONS_READ: {
     code: 'product-options.read',
     module: 'product-options',
-    description: 'Ver colores, largos de tallo y tipos de caja',
+    description: 'View colors, stem lengths and box types',
   },
   PRODUCT_OPTIONS_CREATE: {
     code: 'product-options.create',
     module: 'product-options',
-    description: 'Crear colores, largos de tallo y tipos de caja',
+    description: 'Create colors, stem lengths and box types',
   },
   PRODUCT_OPTIONS_UPDATE: {
     code: 'product-options.update',
     module: 'product-options',
-    description: 'Editar, activar y desactivar colores, largos de tallo y tipos de caja',
+    description: 'Edit, activate and deactivate colors, stem lengths and box types',
   },
   PRODUCT_OPTIONS_DELETE: {
     code: 'product-options.delete',
     module: 'product-options',
-    description: 'Eliminar colores, largos de tallo y tipos de caja que ningún producto use',
+    description: 'Delete colors, stem lengths and box types no product uses',
   },
 
   QUOTE_REQUESTS_READ: {
     code: 'quote-requests.read',
     module: 'quote-requests',
-    description: 'Ver las solicitudes de cotización del sitio',
+    description: "View the site's quote requests",
   },
   QUOTE_REQUESTS_UPDATE: {
     code: 'quote-requests.update',
     module: 'quote-requests',
-    description: 'Cambiar el estado de las solicitudes de cotización',
+    description: 'Change the status of quote requests',
   },
   QUOTE_REQUESTS_DELETE: {
     code: 'quote-requests.delete',
     module: 'quote-requests',
-    description: 'Eliminar solicitudes de cotización',
+    description: 'Delete quote requests',
   },
 
   SITE_CONTENT_UPDATE: {
     code: 'site-content.update',
     module: 'site-content',
-    description: 'Editar el contenido del sitio web (home)',
+    description: 'Edit the website content (home)',
   },
 } as const;
 
@@ -163,5 +163,5 @@ export const ALL_PERMISSION_CODES: string[] = ALL_PERMISSIONS.map(
   (p) => p.code,
 );
 
-/** Rol del sistema con acceso total; no se puede borrar ni editar sus permisos. */
+/** System role with full access; it can't be deleted nor its permissions edited. */
 export const SUPER_ADMIN_ROLE = 'SUPER_ADMIN';

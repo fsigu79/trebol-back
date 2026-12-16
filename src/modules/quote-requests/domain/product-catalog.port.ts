@@ -1,19 +1,19 @@
-/** Lo que la solicitud copia de cada producto al enviarse. */
+/** What the request copies from each product when submitted. */
 export interface QuotableProduct {
   id: string;
   name: string;
   slug: string;
-  /** Categoría activa, o null. */
+  /** Active category, or null. */
   categoryName: string | null;
 }
 
 /**
- * Ficha actual de un producto pedido, para el detalle de la solicitud en el admin:
- * foto, opciones activas (colores, largos, cajas) y ficha técnica. No se guarda en la solicitud.
+ * Current details of a requested product, for the request detail in the admin:
+ * photo, active options (colors, lengths, boxes) and specifications. Not stored in the request.
  */
 export interface QuotedProductReference {
   id: string;
-  /** Activo y con foto: hoy se ve en el sitio. */
+  /** Active and with a photo: currently shown on the site. */
   isPublished: boolean;
   imageUrl: string | null;
   colors: { name: string; hex: string }[];
@@ -23,9 +23,9 @@ export interface QuotedProductReference {
 }
 
 /**
- * Puerto hacia el catálogo de productos: de los ids pedidos, los que están publicados
- * (activos y con foto, la misma regla del catálogo público). Los demás se omiten.
- * `findReferences`: la ficha actual de los que existen, publicados o no.
+ * Port to the product catalog: of the requested ids, the ones that are published
+ * (active and with a photo, the same rule as the public catalog). The rest are skipped.
+ * `findReferences`: current details of the ones that exist, published or not.
  */
 export interface ProductCatalog {
   findPublished(ids: string[]): Promise<QuotableProduct[]>;

@@ -5,7 +5,7 @@ import {
 } from '../domain/certifications-section.js';
 import type { CertificationsSectionRepository } from '../domain/certifications-section.repository.js';
 
-/** Para pruebas (unitarias y e2e): mismo contrato que el repositorio Drizzle. */
+/** For tests (unit and e2e): same contract as the Drizzle repository. */
 export class InMemoryCertificationsSectionRepository implements CertificationsSectionRepository {
   stored: CertificationsSection | null = null;
 

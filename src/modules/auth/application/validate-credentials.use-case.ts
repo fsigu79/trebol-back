@@ -10,9 +10,9 @@ import {
 } from '../domain/auth-user.repository.js';
 
 /**
- * Comprueba email y contraseña. Devuelve el id del usuario, o null si algo falla.
- * Email desconocido, contraseña errónea y usuario inactivo responden igual y tardan
- * lo mismo, para no revelar qué cuentas existen.
+ * Checks email and password. Returns the user id, or null if anything fails.
+ * Unknown email, wrong password and inactive user respond the same and take
+ * the same time, so as not to reveal which accounts exist.
  */
 @Injectable()
 export class ValidateCredentialsUseCase {
@@ -25,7 +25,7 @@ export class ValidateCredentialsUseCase {
     const found = await this.users.findCredentialsByEmail(
       normalizeEmail(email),
     );
-    // Siempre se verifica un hash (uno ficticio si no hay usuario): mismo tiempo de respuesta.
+    // A hash is always verified (a dummy one if there's no user): same response time.
     const valid = await this.hasher.verify(password, found?.passwordHash);
     if (!valid || !found || !found.isActive) return null;
 

@@ -1,8 +1,8 @@
 import { SUPER_ADMIN_ROLE } from '../../permissions/domain/permission-catalog.js';
 
 /**
- * El usuario autenticado de cada petición. Se carga desde la base en cada request
- * (no desde el token), así un cambio de roles o una desactivación aplican al instante.
+ * The authenticated user of each request. Loaded from the database on every request
+ * (not from the token), so a role change or a deactivation applies instantly.
  */
 export interface AuthUser {
   id: string;

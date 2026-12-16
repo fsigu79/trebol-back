@@ -22,16 +22,16 @@ import {
   type QuoteRequestStatusBody,
 } from './quote-requests.schemas.js';
 
-/** Ventana del límite de envíos del formulario: 10 minutos. */
+/** Window of the form submission limit: 10 minutes. */
 const SUBMIT_WINDOW_MS = 10 * 60_000;
 /**
- * Envíos por IP en esa ventana: QUOTE_REQUESTS_RATE_LIMIT (validada en env.ts), 5 por defecto.
- * Se lee en cada petición para que los e2e puedan subirlo (y bajarlo para probar el 429).
+ * Submissions per IP in that window: QUOTE_REQUESTS_RATE_LIMIT (validated in env.ts), 5 by default.
+ * Read on every request so the e2e tests can raise it (and lower it to test the 429).
  */
 const submitLimit = () => Number(process.env.QUOTE_REQUESTS_RATE_LIMIT) || 5;
 
-/** Solicitudes (cotizaciones y mensajes de contacto): POST es público (formularios de trebol-web); el resto, para el admin. */
-@ApiTags('Cotizaciones')
+/** Requests (quotes and contact messages): POST is public (trebol-web forms); the rest is for the admin. */
+@ApiTags('Quote requests')
 @Controller('quote-requests')
 export class QuoteRequestsController {
   constructor(
@@ -45,7 +45,7 @@ export class QuoteRequestsController {
 
   @ApiOperation({
     summary:
-      'Envía una solicitud desde el sitio (público). Responde 201 { id, createdAt, number, reference } (reference: TR-00001). type "quote" (por defecto, "Get Your Quote") exige productIds y responde 422 con unavailableProductIds si alguno ya no está publicado; type "contact" ("Contact Us") va sin productos',
+      'Submits a request from the site (public). Responds 201 { id, createdAt, number, reference } (reference: TR-00001). type "quote" (default, "Get Your Quote") requires productIds and responds 422 with unavailableProductIds if any is no longer published; type "contact" ("Contact Us") has no products',
   })
   @Public()
   @Throttle({ default: { limit: submitLimit, ttl: SUBMIT_WINDOW_MS } })
@@ -56,7 +56,7 @@ export class QuoteRequestsController {
 
   @ApiOperation({
     summary:
-      'Solicitudes (cotizaciones y mensajes de contacto), de la más reciente a la más antigua, filtrables por estado y tipo, con cuántas hay por estado (counts) y por tipo (typeCounts)',
+      'Requests (quotes and contact messages), newest to oldest, filterable by status and type, with how many there are by status (counts) and by type (typeCounts)',
   })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.QUOTE_REQUESTS_READ)
@@ -67,7 +67,7 @@ export class QuoteRequestsController {
 
   @ApiOperation({
     summary:
-      'Resumen para el dashboard: solicitudes por mes y tipo de los últimos 6 meses (hora de Ecuador, con ceros), los 5 productos más cotizados, los 5 países que más escriben y cuántos ya importan de Ecuador',
+      'Dashboard summary: requests by month and type for the last 6 months (Ecuador time, zero-filled), the 5 most quoted products, the 5 countries that write the most and how many already import from Ecuador',
   })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.QUOTE_REQUESTS_READ)
@@ -76,7 +76,7 @@ export class QuoteRequestsController {
     return this.getStats.execute();
   }
 
-  @ApiOperation({ summary: 'Una solicitud de cotización con sus productos' })
+  @ApiOperation({ summary: 'A quote request with its products' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.QUOTE_REQUESTS_READ)
   @Get(':id')
@@ -84,7 +84,7 @@ export class QuoteRequestsController {
     return this.getOne.execute(id);
   }
 
-  @ApiOperation({ summary: 'Cambia el estado de una solicitud (new, in_progress, closed)' })
+  @ApiOperation({ summary: 'Changes the status of a request (new, in_progress, closed)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.QUOTE_REQUESTS_UPDATE)
   @Patch(':id')
@@ -95,7 +95,7 @@ export class QuoteRequestsController {
     return this.updateStatus.execute(id, body.status);
   }
 
-  @ApiOperation({ summary: 'Borra una solicitud de cotización' })
+  @ApiOperation({ summary: 'Deletes a quote request' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.QUOTE_REQUESTS_DELETE)
   @Delete(':id')

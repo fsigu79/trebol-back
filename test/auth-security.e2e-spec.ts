@@ -1,6 +1,6 @@
 /**
- * E2E de seguridad: qué rutas son públicas, la cookie de sesión, CSRF y los límites del login.
- * Si agregas una ruta pública a propósito, súmala a PUBLIC_ROUTES; si no, este test falla.
+ * Security E2E: which routes are public, the session cookie, CSRF and the login limits.
+ * If you add a public route on purpose, add it to PUBLIC_ROUTES; otherwise this test fails.
  */
 import { type INestApplication, RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
@@ -11,10 +11,10 @@ import type { AuthUser } from '../src/modules/auth/domain/auth-user.js';
 
 Object.assign(process.env, {
   NODE_ENV: 'test',
-  DATABASE_URL: 'postgresql://e2e:e2e@127.0.0.1:1/e2e', // las rutas privadas responden antes de consultar
+  DATABASE_URL: 'postgresql://e2e:e2e@127.0.0.1:1/e2e', // private routes respond before querying
   APP_URL: 'http://api.test',
   ADMIN_ORIGINS: 'http://admin.test',
-  TRUST_PROXY_HOPS: '1', // cada petición trae su IP en X-Forwarded-For
+  TRUST_PROXY_HOPS: '1', // each request carries its IP in X-Forwarded-For
 });
 
 const { AppModule } = await import('../src/app.module.js');
@@ -25,7 +25,7 @@ const { ValidateCredentialsUseCase } = await import(
   '../src/modules/auth/application/validate-credentials.use-case.js'
 );
 
-/** Las únicas rutas sin sesión: las que usa trebol-web, el login/logout, health y las imágenes. */
+/** The only routes without a session: those used by trebol-web, login/logout, health and images. */
 const PUBLIC_ROUTES = [
   'POST /api/auth/login',
   'POST /api/auth/logout',
@@ -53,13 +53,13 @@ const ADMIN: AuthUser = {
   roles: ['SUPER_ADMIN'],
   permissions: [],
 };
-const PASSWORD = 'clave-correcta';
+const PASSWORD = 'correct-password';
 
 let ipCounter = 0;
-/** Una IP distinta por petición, para que el límite global por IP no interfiera. */
+/** A different IP per request, so the global per-IP limit doesn't interfere. */
 const freshIp = () => `10.0.${Math.floor(++ipCounter / 250)}.${ipCounter % 250}`;
 
-describe('Seguridad (e2e)', () => {
+describe('Security (e2e)', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
 
@@ -73,7 +73,7 @@ describe('Seguridad (e2e)', () => {
           email === ADMIN.email && password === PASSWORD ? ADMIN.id : null,
       })
       .overrideProvider(DrizzleSessionStore)
-      .useValue({}) // en test, @nestjs/authentication usa su almacén en memoria
+      .useValue({}) // in test, @nestjs/authentication uses its in-memory store
       .compile();
     app = moduleRef.createNestApplication({ logger: false });
     configureApp(app);
@@ -85,7 +85,7 @@ describe('Seguridad (e2e)', () => {
     await app?.close();
   });
 
-  /** Todas las rutas registradas, como "GET /api/..." (las de /health y /media sin prefijo). */
+  /** All registered routes, as "GET /api/..." (/health and /media without the prefix). */
   function allRoutes(): string[] {
     const scanner = app.get(MetadataScanner);
     const routes: string[] = [];
@@ -107,7 +107,7 @@ describe('Seguridad (e2e)', () => {
     return routes.sort();
   }
 
-  /** Reemplaza los parámetros por valores válidos de forma (la guardia responde antes del handler). */
+  /** Replaces params with well-formed values (the guard responds before the handler). */
   const concrete = (path: string) =>
     path
       .replace(':kind', 'privacy-policy')
@@ -115,13 +115,13 @@ describe('Seguridad (e2e)', () => {
       .replace('*key', 'x.webp')
       .replace(/:\w+/g, '00000000-0000-4000-8000-000000000999');
 
-  it('las rutas públicas son exactamente las de la lista', () => {
+  it('the public routes are exactly those in the list', () => {
     const routes = allRoutes();
     expect(routes.length).toBeGreaterThan(40);
     for (const route of PUBLIC_ROUTES) expect(routes).toContain(route);
   });
 
-  it('toda ruta fuera de la lista responde 401 sin sesión; las de la lista no', async () => {
+  it('every route outside the list responds 401 without a session; those in the list do not', async () => {
     const unexpected: string[] = [];
     for (const route of allRoutes()) {
       const [method, path] = route.split(' ');
@@ -133,14 +133,14 @@ describe('Seguridad (e2e)', () => {
     expect(unexpected).toEqual([]);
   });
 
-  describe('sesión con cookie', () => {
+  describe('cookie session', () => {
     const login = (password = PASSWORD, ip = freshIp()) =>
       http
         .post('/api/auth/login')
         .set('X-Forwarded-For', ip)
         .send({ email: ADMIN.email, password });
 
-    it('el login pone una cookie HttpOnly, Secure y SameSite=Strict, sin token en el cuerpo', async () => {
+    it('login sets an HttpOnly, Secure, SameSite=Strict cookie, with no token in the body', async () => {
       const res = await login().expect(200);
       const cookie = String(res.headers['set-cookie']);
       expect(cookie).toMatch(/^__Host-sid=/);
@@ -152,7 +152,7 @@ describe('Seguridad (e2e)', () => {
       expect(JSON.stringify(res.body)).not.toMatch(/token/i);
     });
 
-    it('/auth/me con la cookie; tras el logout la misma cookie ya no sirve', async () => {
+    it('/auth/me with the cookie; after logout the same cookie no longer works', async () => {
       const res = await login().expect(200);
       const cookie = String(res.headers['set-cookie']).split(';')[0];
       await http.get('/api/auth/me').set('Cookie', cookie).expect(200, ADMIN);
@@ -161,24 +161,24 @@ describe('Seguridad (e2e)', () => {
       await http.get('/api/auth/me').set('Cookie', cookie).expect(401);
     });
 
-    it('una contraseña incorrecta responde 401 sin abrir sesión', async () => {
-      const res = await login('mal').expect(401);
+    it('a wrong password responds 401 without opening a session', async () => {
+      const res = await login('wrong').expect(401);
       expect(res.headers['set-cookie']).toBeUndefined();
     });
 
-    it('bloquea la cuenta para esa IP tras 5 fallos (429 con Retry-After), aunque luego acierte', async () => {
+    it('locks the account for that IP after 5 failures (429 with Retry-After), even if it then succeeds', async () => {
       const ip = freshIp();
-      // Se espacian en IPs de proxy distintas para que el @Throttle por IP no responda antes.
-      for (let i = 0; i < 5; i++) await login('mal', ip).expect(401);
+      // Spread across different proxy IPs so the per-IP @Throttle doesn't respond first.
+      for (let i = 0; i < 5; i++) await login('wrong', ip).expect(401);
       const res = await login(PASSWORD, ip).expect(429);
       expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
-      // Desde otra IP, el dueño de la cuenta sigue entrando.
+      // From another IP, the account owner can still sign in.
       await login(PASSWORD).expect(200);
     });
   });
 
   describe('CSRF', () => {
-    it('rechaza escrituras desde otro origen y acepta las del admin', async () => {
+    it('rejects writes from another origin and accepts the admin ones', async () => {
       await http.post('/api/auth/logout').set('Origin', 'https://evil.example').expect(403);
       await http
         .post('/api/auth/logout')
@@ -188,13 +188,13 @@ describe('Seguridad (e2e)', () => {
       await http.post('/api/auth/logout').set('Origin', 'http://admin.test').expect(204);
     });
 
-    it('el formulario público de cotización sigue funcionando desde otro origen', async () => {
+    it('the public quote form still works from another origin', async () => {
       const res = await http
         .post('/api/quote-requests')
         .set('Origin', 'https://www.trebolroses.example')
         .set('X-Forwarded-For', freshIp())
         .send({});
-      expect(res.status).toBe(400); // validación, no CSRF
+      expect(res.status).toBe(400); // validation, not CSRF
     });
   });
 });

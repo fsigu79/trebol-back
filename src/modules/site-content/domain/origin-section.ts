@@ -2,11 +2,11 @@ import { BusinessRuleError } from '../../../shared/domain/domain.error.js';
 import { assertSafeHref } from './safe-href.js';
 
 /**
- * Sección "Our Origin" del home: etiqueta, título, texto, un botón y una imagen.
- * Es una sola; se edita desde el admin en "Home › Our Origin".
+ * Home "Our Origin" section: eyebrow, title, text, a button and an image.
+ * There is only one; edited in the admin under "Home › Our Origin".
  */
 export interface OriginContent {
-  /** Texto pequeño sobre el título, p. ej. "Our Origin". */
+  /** Small text above the title, e.g. "Our Origin". */
   eyebrow: string;
   title: string;
   text: string;
@@ -14,9 +14,9 @@ export interface OriginContent {
 }
 
 export interface OriginSection extends OriginContent {
-  /** null = sin imagen propia (el sitio usa la suya por defecto). */
+  /** null = no custom image (the site uses its default). */
   imageKey: string | null;
-  /** null = nunca se editó: es el contenido por defecto. */
+  /** null = never edited: it's the default content. */
   updatedAt: Date | null;
 }
 
@@ -24,7 +24,7 @@ export const ORIGIN_SECTION_KEY = 'home.origin';
 
 export const ORIGIN_LIMITS = { eyebrow: 40, title: 120, text: 600, ctaLabel: 40, ctaHref: 500 } as const;
 
-/** Lo que el sitio muestra hoy: es lo que se devuelve hasta que se edite. */
+/** What the site shows today: returned until it is edited. */
 export const DEFAULT_ORIGIN: OriginSection = {
   eyebrow: 'Our Origin',
   title: 'The Valley Behind Every Stem',
@@ -40,10 +40,10 @@ export function normalizeOriginContent(input: OriginContent): OriginContent {
   const text = input.text.trim();
   const label = input.cta.label.trim();
   const href = input.cta.href.trim();
-  if (!eyebrow) throw new BusinessRuleError('La etiqueta es obligatoria');
-  if (!title) throw new BusinessRuleError('El título es obligatorio');
-  if (!text) throw new BusinessRuleError('El texto es obligatorio');
-  if (!label) throw new BusinessRuleError('El texto del botón es obligatorio');
-  assertSafeHref(href, 'Botón');
+  if (!eyebrow) throw new BusinessRuleError('Eyebrow is required');
+  if (!title) throw new BusinessRuleError('Title is required');
+  if (!text) throw new BusinessRuleError('Text is required');
+  if (!label) throw new BusinessRuleError('Button text is required');
+  assertSafeHref(href, 'Button');
   return { eyebrow, title, text, cta: { label, href } };
 }

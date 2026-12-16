@@ -1,12 +1,12 @@
 import type { OriginContent, OriginSection } from './origin-section.js';
 
-/** Puerto de persistencia de la sección "Our Origin". */
+/** Persistence port for the "Our Origin" section. */
 export interface OriginSectionRepository {
-  /** null si nunca se editó. */
+  /** null if it was never edited. */
   find(): Promise<OriginSection | null>;
-  /** Guarda el contenido y conserva la imagen actual. */
+  /** Saves the content and keeps the current image. */
   saveContent(content: OriginContent): Promise<OriginSection>;
-  /** Cambia la imagen (null = quitarla) y conserva el contenido; si nunca se editó, parte del por defecto. */
+  /** Changes the image (null = remove it) and keeps the content; if never edited, starts from the default. */
   saveImage(imageKey: string | null): Promise<OriginSection>;
 }
 

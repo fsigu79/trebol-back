@@ -24,7 +24,7 @@ export interface ProfileChanges {
   avatarUrl?: string | null;
 }
 
-/** El usuario edita sus propios datos: nunca su email, estado ni roles. */
+/** The user edits their own data: never their email, status or roles. */
 @Injectable()
 export class UpdateMyProfileUseCase {
   constructor(
@@ -33,7 +33,7 @@ export class UpdateMyProfileUseCase {
 
   async execute(userId: string, changes: ProfileChanges): Promise<User> {
     const user = await this.users.update(userId, changes);
-    if (!user) throw new NotFoundError('Usuario no encontrado');
+    if (!user) throw new NotFoundError('User not found');
     return user;
   }
 }
@@ -53,18 +53,18 @@ export class ChangeMyPasswordUseCase {
   ): Promise<void> {
     const hash = await this.users.findPasswordHash(userId);
     if (!(await this.hasher.verify(currentPassword, hash))) {
-      throw new BusinessRuleError('La contraseña actual no es correcta');
+      throw new BusinessRuleError('The current password is incorrect');
     }
     if (currentPassword === newPassword) {
       throw new BusinessRuleError(
-        'La nueva contraseña debe ser distinta de la actual',
+        'The new password must be different from the current one',
       );
     }
     await this.users.updatePasswordHash(
       userId,
       await this.hasher.hash(newPassword),
     );
-    // Cierra las sesiones en otros dispositivos: el cliente debe volver a iniciar sesión.
+    // Ends the sessions on other devices: the client must sign in again.
     await this.sessions.revokeAll(userId);
   }
 }

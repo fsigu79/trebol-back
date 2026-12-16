@@ -14,9 +14,9 @@ import { DrizzleQuoteRequestRepository } from './infrastructure/drizzle-quote-re
 import { ProductsCatalogAdapter } from './infrastructure/products-catalog.adapter.js';
 import { QuoteRequestsController } from './infrastructure/quote-requests.controller.js';
 
-/** Solicitudes de cotización: llegan del formulario "Get Your Quote" del sitio y se gestionan en el admin. */
+/** Quote requests: come from the site's "Get Your Quote" form and are managed in the admin. */
 @Module({
-  // ProductsModule exporta el caso de uso que valida y copia los productos elegidos.
+  // ProductsModule exports the use case that validates and copies the chosen products.
   imports: [ProductsModule],
   controllers: [QuoteRequestsController],
   providers: [

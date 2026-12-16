@@ -3,18 +3,18 @@ import type { Color, ColorInput } from './color.js';
 import type { ProductOption } from './product-option.js';
 import type { StemLength, StemLengthInput } from './stem-length.js';
 
-/** Puerto de persistencia de un catálogo de opciones (colores, largos o tipos de caja). */
+/** Persistence port for an option catalog (colors, stem lengths or box types). */
 export interface ProductOptionRepository<T extends ProductOption, I> {
-  /** Todas, con cuántos productos usan cada una (sin orden garantizado). */
+  /** All of them, with how many products use each one (no guaranteed order). */
   list(): Promise<T[]>;
   findById(id: string): Promise<T | null>;
-  /** Lanza ConflictError si el nombre ya existe (sin distinguir mayúsculas). */
+  /** Throws ConflictError if the name already exists (case-insensitive). */
   create(input: I): Promise<T>;
-  /** Lanza ConflictError si el nombre ya existe. Null si no existe. */
+  /** Throws ConflictError if the name already exists. Null if it doesn't exist. */
   update(id: string, input: I): Promise<T | null>;
-  /** Null si no existe. */
+  /** Null if it doesn't exist. */
   setActive(id: string, isActive: boolean): Promise<T | null>;
-  /** Lanza ConflictError si algún producto la usa. False si no existía. */
+  /** Throws ConflictError if any product uses it. False if it didn't exist. */
   delete(id: string): Promise<boolean>;
 }
 

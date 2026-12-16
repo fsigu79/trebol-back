@@ -1,4 +1,4 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-/** Tipo de la base de datos inyectada con `@InjectDrizzle()`. */
+/** Type of the database injected with `@InjectDrizzle()`. */
 export type Database = NodePgDatabase;

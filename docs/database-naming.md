@@ -1,47 +1,47 @@
-# Convención de nombres de la base de datos
+# Database naming convention
 
-## Tablas
+## Tables
 
-En inglés, `snake_case` y en plural: `box_types`, `products`, `quote_request_items`.
+In English, `snake_case` and plural: `box_types`, `products`, `quote_request_items`.
 
-## Columnas: `<prefijo>_<columna>`
+## Columns: `<prefix>_<column>`
 
-El prefijo son las **3 primeras letras de cada palabra** del nombre de la tabla, unidas con `_`:
+The prefix is the **first 3 letters of each word** of the table name, joined with `_`:
 
-| Tabla | Prefijo | Ejemplo |
+| Table | Prefix | Example |
 |---|---|---|
 | `products` | `pro` | `pro_name` |
 | `box_types` | `box_typ` | `box_typ_name`, `box_typ_detail` |
 | `quote_request_items` | `quo_req_ite` | `quo_req_ite_position` |
 
-- La llave primaria es `<prefijo>_id`, p. ej. `box_typ_id`.
-- Una **llave foránea** es el prefijo de su tabla + el nombre completo de la PK a la que apunta:
+- The primary key is `<prefix>_id`, e.g. `box_typ_id`.
+- A **foreign key** is its table's prefix + the full name of the PK it points to:
   `product_boxes.pro_box_box_typ_id` → `box_types.box_typ_id`.
-- `created_at` / `updated_at` salen de `...timestamps('<prefijo>')` en `schema.ts`.
+- `created_at` / `updated_at` come from `...timestamps('<prefix>')` in `schema.ts`.
 
-## Restricciones e índices
+## Constraints and indexes
 
-Siempre con nombre explícito en `schema.ts`, armado con los nombres de columna (que ya llevan el prefijo):
+Always explicitly named in `schema.ts`, built from the column names (which already carry the prefix):
 
-| Tipo | Nombre | Ejemplo |
+| Type | Name | Example |
 |---|---|---|
-| Llave primaria | `<prefijo>_pkey` | `box_typ_pkey`, `pro_col_pkey` (compuesta) |
-| Llave foránea | `<columna>_fkey` | `pro_box_box_typ_id_fkey` |
-| UNIQUE | `<columna>_key` | `use_email_key` |
-| CHECK | `<columna>_check` | `quo_req_status_check` |
-| Índice (también los únicos) | `<columna>[_<otras columnas sin prefijo>]_idx` | `pro_ima_pro_id_position_idx`, `cat_name_lower_idx` |
+| Primary key | `<prefix>_pkey` | `box_typ_pkey`, `pro_col_pkey` (composite) |
+| Foreign key | `<column>_fkey` | `pro_box_box_typ_id_fkey` |
+| UNIQUE | `<column>_key` | `use_email_key` |
+| CHECK | `<column>_check` | `quo_req_status_check` |
+| Index (unique ones too) | `<column>[_<other columns without prefix>]_idx` | `pro_ima_pro_id_position_idx`, `cat_name_lower_idx` |
 
-Como `.primaryKey()` y `.references()` no aceptan nombre, la PK y las FK se declaran en la lista de
-la tabla con `primaryKey({ name, columns })` y `foreignKey({ name, columns, foreignColumns })`.
-Los NOT NULL los nombra Postgres solo (`<tabla>_<columna>_not_null`).
+Since `.primaryKey()` and `.references()` don't accept a name, the PK and FKs are declared in the
+table's list with `primaryKey({ name, columns })` and `foreignKey({ name, columns, foreignColumns })`.
+Postgres names the NOT NULLs on its own (`<table>_<column>_not_null`).
 
-Antes de crear una tabla, verifica que su prefijo no lo use otra (`grep "timestamps('xxx')"` y los
-nombres de columna en `schema.ts`). Si choca, consulta antes de inventar otro.
+Before creating a table, check that no other table uses its prefix (`grep "timestamps('xxx')"` and the
+column names in `schema.ts`). If it clashes, ask before inventing another one.
 
-## En el código no cambia nada
+## Nothing changes in the code
 
-Las propiedades de Drizzle siguen en `camelCase` y sin prefijo (`boxTypes.name`, `products.categoryId`):
-el prefijo solo existe en SQL. El código, la API y los frontends no lo ven.
+Drizzle properties stay `camelCase` and without a prefix (`boxTypes.name`, `products.categoryId`):
+the prefix only exists in SQL. The code, the API and the frontends don't see it.
 
 ```ts
 export const boxTypes = pgTable(
@@ -59,11 +59,11 @@ export const boxTypes = pgTable(
 );
 ```
 
-Para saber qué llave foránea falló, usa `foreignKeyViolation(error).table` (la tabla donde se
-escribía; ver `drizzle-product.repository.ts`).
+To find out which foreign key failed, use `foreignKeyViolation(error).table` (the table being
+written to; see `drizzle-product.repository.ts`).
 
-## Migración de 2026-12-14
+## 2026-12-14 migration
 
-Columnas, restricciones, índices, NOT NULL y la secuencia de `quo_req_number` se renombraron con
-`scripts/db/standardize-column-names.mjs`: una transacción, idempotente; `--revert` vuelve a los
-nombres anteriores (junto con el `schema.ts` de antes). Ningún dato cambió.
+Columns, constraints, indexes, NOT NULLs and the `quo_req_number` sequence were renamed with
+`scripts/db/standardize-column-names.mjs`: one transaction, idempotent; `--revert` goes back to the
+previous names (along with the previous `schema.ts`). No data changed.

@@ -13,7 +13,7 @@ import {
 } from '../domain/product.js';
 import type { ProductRepository } from '../domain/product.repository.js';
 
-/** Lo que necesita saber de cada opción (compatible con los registros de los repos en memoria de opciones). */
+/** What it needs to know about each option (compatible with the records of the in-memory option repos). */
 interface ColorRecord {
   name: string;
   hex: string;
@@ -30,24 +30,24 @@ interface BoxTypeRecord {
   isActive: boolean;
 }
 
-/** Catálogos de opciones que "existen", como las claves foráneas de la base. */
+/** Option catalogs that "exist", like the database foreign keys. */
 export interface InMemoryOptionCatalogs {
   colors?: Map<string, ColorRecord>;
   stemLengths?: Map<string, StemLengthRecord>;
   boxTypes?: Map<string, BoxTypeRecord>;
 }
 
-/** Guarda los ids; la vista se arma al leer. */
+/** Stores the ids; the view is built on read. */
 type Stored = Omit<Product, 'colors' | 'stemLengths' | 'boxes'> & ProductOptions;
 
-/** Para pruebas (unitarias y e2e): mismo contrato que el repositorio Drizzle. */
+/** For tests (unit and e2e): same contract as the Drizzle repository. */
 export class InMemoryProductRepository implements ProductRepository {
   readonly products = new Map<string, Stored>();
-  /** Categorías que "existen" (id → nombre), como la clave foránea de la base. */
+  /** Categories that "exist" (id → name), like the database foreign key. */
   readonly categoryNames = new Map<string, string>();
-  /** Ids de categorías desactivadas. */
+  /** Ids of inactive categories. */
   readonly inactiveCategories = new Set<string>();
-  /** Opciones que "existen". Pueden ser los `records` de los repositorios en memoria de opciones. */
+  /** Options that "exist". They can be the `records` of the in-memory option repositories. */
   readonly colors: Map<string, ColorRecord>;
   readonly stemLengths: Map<string, StemLengthRecord>;
   readonly boxTypes: Map<string, BoxTypeRecord>;
@@ -58,7 +58,7 @@ export class InMemoryProductRepository implements ProductRepository {
     this.boxTypes = catalogs.boxTypes ?? new Map();
   }
 
-  /** Cuántos productos usan la opción (para conectar los repositorios de opciones en memoria). */
+  /** How many products use the option (to wire up the in-memory option repositories). */
   usageOf(kind: 'color' | 'stemLength' | 'boxType', id: string): number {
     return [...this.products.values()].filter((p) =>
       kind === 'color'
@@ -82,7 +82,7 @@ export class InMemoryProductRepository implements ProductRepository {
     if (options.boxes?.some((b) => !this.boxTypes.has(b.boxTypeId))) throw unknownBoxType();
   }
 
-  /** Arma la vista con los datos actuales de cada opción (nombre, activa…), como el JOIN de la base. */
+  /** Builds the view with each option's current data (name, active…), like the database JOIN. */
   private resolve(stored: Stored): Product {
     const { colorIds, stemLengthIds, boxes, ...product } = stored;
     return {
@@ -125,7 +125,7 @@ export class InMemoryProductRepository implements ProductRepository {
     return p ? this.resolve(p) : null;
   }
 
-  /** Como el índice único de la base. */
+  /** Like the database unique index. */
   private assertSlugFree(slug: string | undefined, ownId?: string) {
     if (slug === undefined) return;
     if ([...this.products.values()].some((p) => p.slug === slug && p.id !== ownId)) throw slugTaken();

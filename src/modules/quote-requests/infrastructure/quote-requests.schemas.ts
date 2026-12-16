@@ -24,18 +24,18 @@ import {
   type ForbiddenChars,
 } from '../domain/quote-request-text.js';
 
-/** Una regla: si `fails` da true, el campo se rechaza con `message`. */
+/** A rule: if `fails` returns true, the field is rejected with `message`. */
 type Rule = [fails: (value: string) => boolean, message: string];
 
-/** Primer problema del texto (ya limpio), o null si cumple. */
+/** First problem of the (already cleaned) text, or null if it passes. */
 function textIssue(value: string, label: string, forbidden: readonly ForbiddenChars[], rules: Rule[]) {
   if (hasForbiddenChars(value, forbidden)) return `${label} contains invalid characters.`;
   return rules.find(([fails]) => fails(value))?.[1] ?? null;
 }
 
 /**
- * Texto del formulario público: NFC → recorte → caracteres prohibidos → reglas en orden.
- * Solo se informa el primer problema, para que cada campo tenga un único mensaje.
+ * Public form text: NFC → trim → forbidden characters → rules in order.
+ * Only the first problem is reported, so each field has a single message.
  */
 const publicText = (label: string, forbidden: readonly ForbiddenChars[], rules: Rule[]) =>
   z
@@ -46,7 +46,7 @@ const publicText = (label: string, forbidden: readonly ForbiddenChars[], rules: 
       if (message) ctx.addIssue({ code: 'custom', message });
     });
 
-/** Como `publicText`, pero opcional: vacío (o ausente, o null) equivale a null. */
+/** Like `publicText`, but optional: empty (or missing, or null) means null. */
 const optionalPublicText = (label: string, forbidden: readonly ForbiddenChars[], rules: Rule[]) =>
   z
     .string(`${label} must be text.`)
@@ -74,9 +74,9 @@ const INVALID_EMAIL = 'Enter a valid email address.';
 const emailFormat = z.email(INVALID_EMAIL);
 
 /**
- * POST /quote-requests (público: los mensajes van en inglés, como el sitio).
- * `type` 'quote' (por defecto) exige de 1 a 100 productos; 'contact' no admite productos
- * (`productIds` ausente o vacío). Reglas de texto en domain/quote-request-text.ts.
+ * POST /quote-requests (public).
+ * `type` 'quote' (default) requires 1 to 100 products; 'contact' allows no products
+ * (`productIds` missing or empty). Text rules in domain/quote-request-text.ts.
  */
 export const quoteRequestSchema = z
   .strictObject({
@@ -108,7 +108,7 @@ export const quoteRequestSchema = z
       .max(MAX_QUOTE_PRODUCTS, `Select up to ${MAX_QUOTE_PRODUCTS} products.`)
       .optional()
       .transform((ids) => uniqueInOrder(ids ?? [])),
-    /** Honeypot: oculto en el formulario; una persona no lo llena. */
+    /** Honeypot: hidden in the form; a person doesn't fill it in. */
     website: z.string().optional(),
   })
   .superRefine((body, ctx) => {
@@ -136,8 +136,8 @@ export type ListQuoteRequestsQuery = z.infer<typeof listQuoteRequestsQuerySchema
 
 /** PATCH /quote-requests/:id. */
 export const quoteRequestStatusSchema = z.strictObject({
-  status: z.enum(QUOTE_REQUEST_STATUSES, 'Estado inválido: new, in_progress o closed'),
+  status: z.enum(QUOTE_REQUEST_STATUSES, 'Invalid status: new, in_progress or closed'),
 });
 export type QuoteRequestStatusBody = z.infer<typeof quoteRequestStatusSchema>;
 
-export const quoteRequestIdSchema = z.uuid('Id de solicitud inválido');
+export const quoteRequestIdSchema = z.uuid('Invalid request id');

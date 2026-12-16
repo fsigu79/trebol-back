@@ -1,13 +1,13 @@
 import { BusinessRuleError, NotFoundError } from '../../../shared/domain/domain.error.js';
 import type { QuotedProductReference } from './product-catalog.port.js';
 
-/** Estado de seguimiento que maneja el admin. Toda solicitud nace 'new'. */
+/** Follow-up status managed by the admin. Every request starts as 'new'. */
 export const QUOTE_REQUEST_STATUSES = ['new', 'in_progress', 'closed'] as const;
 export type QuoteRequestStatus = (typeof QUOTE_REQUEST_STATUSES)[number];
 
 /**
- * Tipo de solicitud: 'quote' viene de "Get Your Quote" (con productos);
- * 'contact' viene de "Contact Us" (mensaje sin productos).
+ * Request type: 'quote' comes from "Get Your Quote" (with products);
+ * 'contact' comes from "Contact Us" (message without products).
  */
 export const QUOTE_REQUEST_TYPES = ['quote', 'contact'] as const;
 export type QuoteRequestType = (typeof QUOTE_REQUEST_TYPES)[number];
@@ -17,15 +17,15 @@ export const MAX_QUOTE_COMPANY = 120;
 export const MAX_QUOTE_EMAIL = 254;
 export const MAX_QUOTE_MESSAGE = 2000;
 export const MAX_QUOTE_PRODUCTS = 100;
-/** E.164: `+` y de 7 a 15 dígitos, sin cero inicial (`+13055550123`). */
+/** E.164: `+` and 7 to 15 digits, no leading zero (`+13055550123`). */
 export const PHONE_PATTERN = /^\+[1-9]\d{6,14}$/;
 
-/** Datos de contacto que llegan del formulario "Get Your Quote" (ya validados y limpios). */
+/** Contact details from the "Get Your Quote" form (already validated and cleaned). */
 export interface QuoteRequestContact {
   firstName: string;
   lastName: string;
   company: string | null;
-  /** En minúsculas. */
+  /** Lowercase. */
   email: string;
   country: string;
   phone: string;
@@ -34,29 +34,29 @@ export interface QuoteRequestContact {
 }
 
 /**
- * Un producto de la solicitud, copiado al enviarla: si después se renombra o se borra,
- * la solicitud se sigue leyendo igual (`productId` queda null si se borró).
+ * A product of the request, copied on submit: if it is later renamed or deleted,
+ * the request still reads the same (`productId` becomes null if it was deleted).
  */
 export interface QuoteRequestItem {
   productId: string | null;
   productName: string;
   productSlug: string;
-  /** Categoría activa al enviarla, o null. */
+  /** Active category at submit time, or null. */
   categoryName: string | null;
 }
 
-/** Lo que se guarda al enviarla: el tipo y los datos de contacto. */
+/** What is stored on submit: the type and the contact details. */
 export interface NewQuoteRequest extends QuoteRequestContact {
   type: QuoteRequestType;
 }
 
-/** Prefijo de la referencia legible de una solicitud (TR-00001). */
+/** Prefix of a request's readable reference (TR-00001). */
 export const QUOTE_REFERENCE_PREFIX = 'TR-';
 
 /**
- * Referencia legible a partir del número correlativo: `TR-` y el número con ceros a la
- * izquierda hasta 5 dígitos (1 → TR-00001; 123456 → TR-123456). Una sola serie para
- * cotizaciones y mensajes de contacto.
+ * Readable reference from the sequential number: `TR-` and the number left-padded with
+ * zeros to 5 digits (1 → TR-00001; 123456 → TR-123456). A single series for
+ * quotes and contact messages.
  */
 export function formatQuoteReference(number: number): string {
   return QUOTE_REFERENCE_PREFIX + String(number).padStart(5, '0');
@@ -64,44 +64,44 @@ export function formatQuoteReference(number: number): string {
 
 export interface QuoteRequestSummary extends NewQuoteRequest {
   id: string;
-  /** Correlativo asignado por la base de datos al guardarla (1, 2, 3…). */
+  /** Sequential number assigned by the database on save (1, 2, 3…). */
   number: number;
-  /** `formatQuoteReference(number)`, p. ej. TR-00004. */
+  /** `formatQuoteReference(number)`, e.g. TR-00004. */
   reference: string;
   status: QuoteRequestStatus;
   createdAt: Date;
   updatedAt: Date;
-  /** Cuántos productos pidió. */
+  /** How many products were requested. */
   itemCount: number;
 }
 
 export interface QuoteRequest extends QuoteRequestSummary {
-  /** En el orden en que los eligió. */
+  /** In the order they were chosen. */
   items: QuoteRequestItem[];
 }
 
-/** Un producto de la solicitud con su ficha actual del catálogo (null si se borró). */
+/** A product of the request with its current catalog details (null if deleted). */
 export interface QuoteRequestItemDetail extends QuoteRequestItem {
   product: QuotedProductReference | null;
 }
 
-/** Lo que ve el admin al abrir una solicitud: los productos con su ficha actual. */
+/** What the admin sees when opening a request: the products with their current details. */
 export interface QuoteRequestDetail extends QuoteRequestSummary {
   items: QuoteRequestItemDetail[];
 }
 
-/** Cuántas solicitudes hay en cada estado (para las pestañas del admin). */
+/** How many requests there are in each status (for the admin tabs). */
 export type QuoteRequestCounts = Record<QuoteRequestStatus, number>;
 
-/** Cuántas solicitudes hay de cada tipo (para el filtro por tipo del admin). */
+/** How many requests there are of each type (for the admin type filter). */
 export type QuoteRequestTypeCounts = Record<QuoteRequestType, number>;
 
-/** Sin repetidos, conservando el orden de la primera aparición. */
+/** No duplicates, keeping the order of first appearance. */
 export function uniqueInOrder(ids: readonly string[]): string[] {
   return [...new Set(ids)];
 }
 
-/** Público (el sitio está en inglés): algún producto ya no existe o no está publicado. */
+/** Public: some product no longer exists or is not published. */
 export const productsUnavailable = (unavailableProductIds: string[]) =>
   new BusinessRuleError('Some products are no longer available.', { unavailableProductIds });
 
@@ -111,4 +111,4 @@ export const contactWithProducts = () =>
   new BusinessRuleError('A contact message cannot include products.');
 
 export const quoteRequestNotFound = () =>
-  new NotFoundError('La solicitud de cotización no existe o ya fue borrada');
+  new NotFoundError('The quote request does not exist or was already deleted');

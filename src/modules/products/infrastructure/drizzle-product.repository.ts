@@ -42,7 +42,7 @@ type ProductRow = typeof products.$inferSelect & {
 type ImageRow = typeof productImages.$inferSelect;
 type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
-/** Opciones de cada producto, ya en orden. */
+/** Each product's options, already in order. */
 interface Relations {
   images: ImageRow[];
   colors: ProductColor[];
@@ -55,7 +55,7 @@ interface Relations {
 export class DrizzleProductRepository implements ProductRepository {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  /** Productos con el nombre de su categoría. */
+  /** Products with their category name. */
   private select() {
     return this.db
       .select({ product: products, categoryName: categories.name, categoryActive: categories.isActive })
@@ -128,7 +128,7 @@ export class DrizzleProductRepository implements ProductRepository {
   }
 
   async delete(id: string): Promise<Product | null> {
-    // Las fotos se leen antes: el borrado en cascada las elimina de la base.
+    // Photos are read first: the cascading delete removes them from the database.
     const current = await this.findById(id);
     if (!current) return null;
     const [row] = await this.db.delete(products).where(eq(products.id, id)).returning();
@@ -146,7 +146,7 @@ export class DrizzleProductRepository implements ProductRepository {
 
   async addImage(productId: string, key: string): Promise<Product | null> {
     const added = await this.db.transaction(async (tx) => {
-      // Bloquea el producto: dos subidas simultáneas no reciben la misma posición.
+      // Locks the product: two simultaneous uploads don't get the same position.
       const [owner] = await tx
         .select({ id: products.id })
         .from(products)
@@ -170,7 +170,7 @@ export class DrizzleProductRepository implements ProductRepository {
         .where(and(eq(productImages.id, imageId), eq(productImages.productId, productId)))
         .returning();
       if (!row) return null;
-      // Compacta las posiciones restantes (0, 1, 2…) para que la principal siga siendo la 0.
+      // Compacts the remaining positions (0, 1, 2…) so the main photo stays at 0.
       const rest = await tx
         .select({ id: productImages.id })
         .from(productImages)
@@ -205,7 +205,7 @@ export class DrizzleProductRepository implements ProductRepository {
     return row ? this.findById(productId) : null;
   }
 
-  /** Fotos, opciones y ficha de todos los productos en cinco consultas (no una por producto). */
+  /** Photos, options and specifications of all products in five queries (not one per product). */
   private async withRelations(rows: ProductRow[]): Promise<Product[]> {
     if (!rows.length) return [];
     const ids = rows.map((r) => r.id);
@@ -272,7 +272,7 @@ export class DrizzleProductRepository implements ProductRepository {
   }
 }
 
-/** Cada lista presente reemplaza la actual del producto, con `position` según su orden. */
+/** Each list present replaces the product's current one, with `position` following its order. */
 async function replaceOptions(
   tx: Transaction,
   productId: string,
@@ -326,9 +326,9 @@ function flatten(row: {
 }
 
 /**
- * La categoría u opción elegida no existe (o se borró mientras se editaba el producto):
- * la clave foránea lo rechaza y aquí se traduce según la tabla donde se escribía.
- * Si otro producto tomó el slug a la vez (carrera con la verificación previa), el índice único responde.
+ * The selected category or option doesn't exist (or was deleted while the product was being edited):
+ * the foreign key rejects it and here it's translated according to the table being written.
+ * If another product took the slug at the same time (race with the prior check), the unique index answers.
  */
 async function withReferenceCheck<T>(write: () => Promise<T>): Promise<T> {
   try {

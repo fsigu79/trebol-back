@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const roleIdSchema = z.uuid({ error: 'id inválido' });
+export const roleIdSchema = z.uuid({ error: 'Invalid id' });
 
 export const createRoleSchema = z.strictObject({
   code: z
@@ -9,7 +9,7 @@ export const createRoleSchema = z.strictObject({
     .toUpperCase()
     .regex(
       /^[A-Z][A-Z0-9_]{1,49}$/,
-      'Solo mayúsculas, números y guion bajo (p. ej. JEFE_VENTAS)',
+      'Only uppercase letters, numbers and underscores (e.g. SALES_MANAGER)',
     ),
   name: z.string().trim().min(2).max(100),
   description: z.string().trim().max(500).nullish(),

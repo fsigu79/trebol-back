@@ -60,10 +60,10 @@ import {
 } from './products.schemas.js';
 
 /**
- * Productos del catálogo: GET /products/published, /products/catalog y /products/catalog/:slug
- * son públicos (trebol-web); el resto, para el admin.
+ * Catalog products: GET /products/published, /products/catalog and /products/catalog/:slug
+ * are public (trebol-web); the rest are for the admin.
  */
-@ApiTags('Productos')
+@ApiTags('Products')
 @Controller('products')
 export class ProductsController {
   constructor(
@@ -82,15 +82,15 @@ export class ProductsController {
     private readonly reorderImages: ReorderProductImagesUseCase,
   ) {}
 
-  // Va antes de ':id' para que "published" no se tome como un id.
-  @ApiOperation({ summary: 'Best Sellers del sitio: activos y marcados como best seller, con foto, en orden (público)' })
+  // Goes before ':id' so "published" isn't taken as an id.
+  @ApiOperation({ summary: 'Site Best Sellers: active and marked as best seller, with a photo, in order (public)' })
   @Public()
   @Get('published')
   async listPublished() {
     return { products: await this.published.execute() };
   }
 
-  @ApiOperation({ summary: 'Catálogo del sitio: productos activos con foto, con su categoría, colores y largos activos (público)' })
+  @ApiOperation({ summary: 'Site catalog: active products with a photo, with their active category, colors and stem lengths (public)' })
   @Public()
   @Get('catalog')
   async listCatalog() {
@@ -99,7 +99,7 @@ export class ProductsController {
 
   @ApiOperation({
     summary:
-      'Página de un producto del sitio por su slug: textos, ficha, galería y opciones activas (público; 404 si no está activo o no tiene foto)',
+      'A product page on the site by its slug: texts, specifications, gallery and active options (public; 404 if inactive or without a photo)',
   })
   @Public()
   @Get('catalog/:slug')
@@ -107,10 +107,10 @@ export class ProductsController {
     return this.catalogProduct.execute(slug);
   }
 
-  // Va antes de ':id' para que "slug-availability" no se tome como un id.
+  // Goes before ':id' so "slug-availability" isn't taken as an id.
   @ApiOperation({
     summary:
-      'Verifica un slug mientras se escribe: lo normaliza y dice si es válido y si está libre (excludeId = el producto que se edita)',
+      'Checks a slug while typing: normalizes it and says whether it is valid and available (excludeId = the product being edited)',
   })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_READ)
@@ -119,7 +119,7 @@ export class ProductsController {
     return this.slugAvailability.execute(query.slug, query.excludeId);
   }
 
-  @ApiOperation({ summary: 'Todos los productos, activos e inactivos, en orden' })
+  @ApiOperation({ summary: 'All products, active and inactive, in order' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_READ)
   @Get()
@@ -127,7 +127,7 @@ export class ProductsController {
     return this.listAll.execute();
   }
 
-  @ApiOperation({ summary: 'Cambia el orden: ids de todos los productos, del primero al último' })
+  @ApiOperation({ summary: 'Changes the order: ids of every product, from first to last' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_UPDATE)
   @Put('order')
@@ -135,7 +135,7 @@ export class ProductsController {
     return this.reorderProducts.execute(body.ids);
   }
 
-  @ApiOperation({ summary: 'Un producto con sus fotos' })
+  @ApiOperation({ summary: 'A product with its photos' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_READ)
   @Get(':id')
@@ -145,7 +145,7 @@ export class ProductsController {
 
   @ApiOperation({
     summary:
-      'Crea un producto al final, sin fotos (por eso inactivo). Sin slug, se genera del nombre; un slug ocupado da 409',
+      'Creates a product at the end, without photos (hence inactive). Without a slug, one is generated from the name; a taken slug returns 409',
   })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_CREATE)
@@ -156,7 +156,7 @@ export class ProductsController {
 
   @ApiOperation({
     summary:
-      'Edita el producto (activo exige al menos una foto). Slug, textos, ficha y listas ausentes se conservan; un slug ocupado da 409',
+      'Edits the product (active requires at least one photo). Missing slug, texts, specifications and lists are kept; a taken slug returns 409',
   })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_UPDATE)
@@ -168,7 +168,7 @@ export class ProductsController {
     return this.updateProduct.execute(id, body);
   }
 
-  @ApiOperation({ summary: 'Borra el producto y sus fotos' })
+  @ApiOperation({ summary: 'Deletes the product and its photos' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_DELETE)
   @Delete(':id')
@@ -177,7 +177,7 @@ export class ProductsController {
     await this.deleteProduct.execute(id);
   }
 
-  @ApiOperation({ summary: 'Agrega una foto al final de la galería (JPEG, PNG, WebP o AVIF, máx. 5 MB)' })
+  @ApiOperation({ summary: 'Adds a photo at the end of the gallery (JPEG, PNG, WebP or AVIF, max 5 MB)' })
   @ApiCookieAuth()
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -190,26 +190,26 @@ export class ProductsController {
   @RequirePermission(PERMISSIONS.PRODUCTS_UPDATE)
   @Post(':id/images')
   @HttpCode(200)
-  // Los guards corren antes que el interceptor: sin permiso no se escribe ningún archivo.
+  // Guards run before the interceptor: without permission no file is written.
   @UseInterceptors(
     FileInterceptor('image', {
       storage: uploadToDisk({
         disk: MEDIA_DISK,
-        contentTypes: IMAGE_CONTENT_TYPES, // tipo detectado por los bytes; otro => 415
+        contentTypes: IMAGE_CONTENT_TYPES, // type detected from the bytes; anything else => 415
         key: (file) => `products/${randomUUID()}${file.extension}`,
       }),
-      limits: { fileSize: MAX_PRODUCT_IMAGE_BYTES, files: 1 }, // más grande => 413
+      limits: { fileSize: MAX_PRODUCT_IMAGE_BYTES, files: 1 }, // larger => 413
     }),
   )
   upload(
     @Param('id', { schema: productIdSchema }) id: string,
     @UploadedFile() file: StoredUpload | undefined,
   ) {
-    if (!file) throw new BadRequestException('Falta el archivo en el campo "image"');
+    if (!file) throw new BadRequestException('Missing file in the "image" field');
     return this.addImage.execute(id, file.key);
   }
 
-  @ApiOperation({ summary: 'Cambia el orden de las fotos; la primera queda como principal' })
+  @ApiOperation({ summary: 'Changes the photo order; the first one becomes the main photo' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_UPDATE)
   @Put(':id/images/order')
@@ -220,7 +220,7 @@ export class ProductsController {
     return this.reorderImages.execute(id, body.ids);
   }
 
-  @ApiOperation({ summary: 'Quita una foto (no la única de un producto activo)' })
+  @ApiOperation({ summary: 'Removes a photo (not the only one of an active product)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCTS_UPDATE)
   @Delete(':id/images/:imageId')

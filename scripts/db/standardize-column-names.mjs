@@ -1,12 +1,12 @@
 /**
- * Migración única: renombra columnas, restricciones e índices a la convención
- * <prefijo>_<columna> (ver docs/database-naming.md). Una sola transacción: si algo falla, no cambia nada.
- * Es idempotente: solo renombra las columnas que todavía tienen el nombre viejo.
+ * One-off migration: renames columns, constraints and indexes to the
+ * <prefix>_<column> convention (see docs/database-naming.md). A single transaction: if anything fails, nothing changes.
+ * It's idempotent: only renames columns that still have the old name.
  *
- *   node scripts/db/standardize-column-names.mjs            # aplica
- *   node scripts/db/standardize-column-names.mjs --revert   # vuelve a los nombres viejos
+ *   node scripts/db/standardize-column-names.mjs            # apply
+ *   node scripts/db/standardize-column-names.mjs --revert   # back to the old names
  *
- * Después de aplicar, `npm run db:push` debe responder "No changes detected".
+ * After applying, `npm run db:push` should report "No changes detected".
  */
 import pg from 'pg';
 
@@ -192,7 +192,7 @@ const RENAMES = {
   },
 };
 
-/** Restricciones: tabla → { nombre viejo: nombre nuevo }. Renombrar una PK/UNIQUE renombra su índice. */
+/** Constraints: table → { old name: new name }. Renaming a PK/UNIQUE renames its index. */
 const CONSTRAINTS = {
   users: { users_pkey: 'use_pkey', users_email_key: 'use_email_key' },
   roles: { roles_pkey: 'rol_pkey', roles_code_key: 'rol_code_key' },
@@ -259,7 +259,7 @@ const CONSTRAINTS = {
   },
 };
 
-/** Índices que no pertenecen a una restricción. */
+/** Indexes that don't belong to a constraint. */
 const INDEXES = {
   user_roles_role_id_idx: 'use_rol_rol_id_idx',
   role_permissions_permission_code_idx: 'rol_per_per_code_idx',
@@ -287,7 +287,7 @@ const INDEXES = {
   quote_request_items_product_idx: 'quo_req_ite_pro_id_idx',
 };
 
-/** Postgres no renombra la secuencia de una columna identity al renombrar la columna. */
+/** Postgres doesn't rename an identity column's sequence when renaming the column. */
 const SEQUENCES = { quote_requests_number_seq: 'quote_requests_quo_req_number_seq' };
 
 const revert = process.argv.includes('--revert');
@@ -308,7 +308,7 @@ try {
     for (const [oldName, newName] of Object.entries(columns)) {
       const [from, to] = revert ? [newName, oldName] : [oldName, newName];
       if (!existing.has(`${table}.${from}`)) continue;
-      if (existing.has(`${table}.${to}`)) throw new Error(`${table}.${to} ya existe`);
+      if (existing.has(`${table}.${to}`)) throw new Error(`${table}.${to} already exists`);
       await client.query(`alter table ${q(table)} rename column ${q(from)} to ${q(to)}`);
       renamed++;
     }
@@ -342,7 +342,7 @@ try {
     await client.query(`alter index ${q(from)} rename to ${q(to)}`);
     indexes++;
   }
-  // NOT NULL con nombre (Postgres 18+): el nombre que Postgres les daría hoy, `<tabla>_<columna>_not_null`.
+  // Named NOT NULL (Postgres 18+): the name Postgres would give them today, `<table>_<column>_not_null`.
   const notNullRows = await client.query(
     `select c.conrelid::regclass::text as t, c.conname, a.attname
        from pg_constraint c
@@ -358,12 +358,12 @@ try {
   }
   await client.query('commit');
   console.log(
-    `${revert ? 'Revertidos' : 'Renombrados'}: ${renamed} columnas, ${constraints} restricciones, ` +
-      `${indexes} índices, ${notNulls} NOT NULL.`,
+    `${revert ? 'Reverted' : 'Renamed'}: ${renamed} columns, ${constraints} constraints, ` +
+      `${indexes} indexes, ${notNulls} NOT NULL.`,
   );
 } catch (error) {
   await client.query('rollback');
-  console.error('Sin cambios (rollback):', error.message);
+  console.error('No changes (rollback):', error.message);
   process.exitCode = 1;
 } finally {
   await client.end();

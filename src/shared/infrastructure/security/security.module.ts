@@ -9,7 +9,7 @@ import {
   type SessionRevokerPort,
 } from '../../application/ports/session-revoker.port.js';
 
-/** Adaptador: scrypt de @nestjs/authentication (no bloquea el event loop). */
+/** Adapter: scrypt from @nestjs/authentication (doesn't block the event loop). */
 @Injectable()
 export class ScryptPasswordHasher implements PasswordHasherPort {
   constructor(private readonly hasher: PasswordHasher) {}
@@ -27,7 +27,7 @@ export class ScryptPasswordHasher implements PasswordHasherPort {
   }
 }
 
-/** Adaptador: cierra todas las sesiones (cookies) del usuario, en todos sus dispositivos. */
+/** Adapter: ends all of the user's sessions (cookies), on all their devices. */
 @Injectable()
 export class CookieSessionRevoker implements SessionRevokerPort {
   constructor(private readonly sessions: SessionService) {}
@@ -37,7 +37,7 @@ export class CookieSessionRevoker implements SessionRevokerPort {
   }
 }
 
-/** Adaptadores de seguridad compartidos por los módulos (users, auth). */
+/** Security adapters shared by the modules (users, auth). */
 @Module({
   providers: [
     { provide: PASSWORD_HASHER, useClass: ScryptPasswordHasher },

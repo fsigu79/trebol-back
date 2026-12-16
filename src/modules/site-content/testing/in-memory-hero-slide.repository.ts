@@ -5,7 +5,7 @@ import type {
   HeroSlideRepository,
 } from '../domain/hero-slide.repository.js';
 
-/** Para pruebas (unitarias y e2e): mismo contrato que el repositorio Drizzle. */
+/** For tests (unit and e2e): same contract as the Drizzle repository. */
 export class InMemoryHeroSlideRepository implements HeroSlideRepository {
   readonly slides = new Map<string, HeroSlide>();
   failNextUpdate = false;
@@ -40,7 +40,7 @@ export class InMemoryHeroSlideRepository implements HeroSlideRepository {
   async update(id: string, changes: HeroSlideChanges) {
     if (this.failNextUpdate) {
       this.failNextUpdate = false;
-      throw new Error('db caída');
+      throw new Error('db down');
     }
     const current = this.slides.get(id);
     if (!current) return null;

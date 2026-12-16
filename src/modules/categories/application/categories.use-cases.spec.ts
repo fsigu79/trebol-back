@@ -27,47 +27,47 @@ function setup() {
   };
 }
 
-describe('Categorías', () => {
-  it('crea con el nombre limpio y lista por nombre', async () => {
+describe('Categories', () => {
+  it('creates with a clean name and lists by name', async () => {
     const { create, list } = setup();
-    await create.execute('Rosas');
+    await create.execute('Roses');
     const c = await create.execute('  Mix   boxes ');
     expect(c).toMatchObject({ name: 'Mix boxes', isActive: true, productCount: 0 });
-    expect((await list.execute()).map((x) => x.name)).toEqual(['Mix boxes', 'Rosas']);
+    expect((await list.execute()).map((x) => x.name)).toEqual(['Mix boxes', 'Roses']);
   });
 
-  it('rechaza nombres vacíos, muy largos o repetidos (sin distinguir mayúsculas)', async () => {
+  it('rejects empty, too long or duplicate names (case-insensitive)', async () => {
     const { create, rename } = setup();
     await expect(create.execute('   ')).rejects.toThrow(BusinessRuleError);
     await expect(create.execute('x'.repeat(61))).rejects.toThrow(BusinessRuleError);
-    const rosas = await create.execute('Rosas');
-    await expect(create.execute('ROSAS')).rejects.toThrow(ConflictError);
+    const roses = await create.execute('Roses');
+    await expect(create.execute('ROSES')).rejects.toThrow(ConflictError);
     const mix = await create.execute('Mix');
-    await expect(rename.execute(mix.id, 'rosas')).rejects.toThrow(ConflictError);
-    // Cambiar solo mayúsculas de la misma categoría sí se permite.
-    expect((await rename.execute(rosas.id, 'ROSAS')).name).toBe('ROSAS');
+    await expect(rename.execute(mix.id, 'roses')).rejects.toThrow(ConflictError);
+    // Changing only the casing of the same category is allowed.
+    expect((await rename.execute(roses.id, 'ROSES')).name).toBe('ROSES');
   });
 
-  it('el sitio solo ve las activas, por nombre y sin datos internos', async () => {
+  it('the site only sees active ones, by name and without internal data', async () => {
     const { create, setActive, published } = setup();
-    await create.execute('Rosas');
+    await create.execute('Roses');
     const mix = await create.execute('Mix boxes');
     await create.execute('Bouquets');
     await setActive.execute(mix.id, false);
     const list = await published.execute();
-    expect(list.map((c) => c.name)).toEqual(['Bouquets', 'Rosas']);
+    expect(list.map((c) => c.name)).toEqual(['Bouquets', 'Roses']);
     expect(Object.keys(list[0]).sort()).toEqual(['id', 'name']);
   });
 
-  it('se desactiva y se vuelve a activar', async () => {
+  it('is deactivated and activated again', async () => {
     const { create, setActive, list } = setup();
-    const c = await create.execute('Rosas');
+    const c = await create.execute('Roses');
     expect(await setActive.execute(c.id, false)).toMatchObject({ id: c.id, isActive: false });
     expect((await list.execute())[0].isActive).toBe(false);
     expect((await setActive.execute(c.id, true)).isActive).toBe(true);
   });
 
-  it('renombrar, activar o borrar una que no existe da NotFound', async () => {
+  it('renaming, activating or deleting a missing one gives NotFound', async () => {
     const { rename, setActive, remove } = setup();
     const id = '00000000-0000-4000-8000-000000000000';
     await expect(rename.execute(id, 'X')).rejects.toThrow(NotFoundError);
@@ -75,11 +75,11 @@ describe('Categorías', () => {
     await expect(remove.execute(id)).rejects.toThrow(NotFoundError);
   });
 
-  it('no borra una categoría que usan productos', async () => {
+  it('does not delete a category used by products', async () => {
     const { repo, create, remove, list } = setup();
-    const c = await create.execute('Rosas');
+    const c = await create.execute('Roses');
     repo.usage.set(c.id, 2);
-    await expect(remove.execute(c.id)).rejects.toThrow(/2 productos usan esta categoría/);
+    await expect(remove.execute(c.id)).rejects.toThrow(/2 products use this category/);
     repo.usage.set(c.id, 0);
     await remove.execute(c.id);
     expect(await list.execute()).toEqual([]);

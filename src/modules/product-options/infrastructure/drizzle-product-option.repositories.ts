@@ -29,7 +29,7 @@ import {
   type StemLengthInput,
 } from '../domain/stem-length.js';
 
-/** Traduce el nombre repetido (índice único) a ConflictError. */
+/** Translates a duplicate name (unique index) into ConflictError. */
 async function withUniqueCheck<T>(duplicate: () => ConflictError, write: () => Promise<T>): Promise<T> {
   try {
     return await write();
@@ -39,7 +39,7 @@ async function withUniqueCheck<T>(duplicate: () => ConflictError, write: () => P
   }
 }
 
-/** Un producto la empezó a usar justo antes del borrado: la clave foránea lo rechaza. */
+/** A product started using it right before the delete: the foreign key rejects it. */
 async function withInUseCheck<T>(inUse: () => ConflictError, write: () => Promise<T>): Promise<T> {
   try {
     return await write();
@@ -186,7 +186,7 @@ export class DrizzleBoxTypeRepository implements BoxTypeRepository {
         isActive: boxTypes.isActive,
         createdAt: boxTypes.createdAt,
         updatedAt: boxTypes.updatedAt,
-        // Un producto puede tener el mismo tipo de caja con distintos tallos por caja.
+        // A product may have the same box type with different stems per box.
         productCount: sql<number>`(select count(distinct ${productBoxes.productId}) from ${productBoxes} where ${productBoxes.boxTypeId} = ${boxTypes.id})::int`,
       })
       .from(boxTypes);

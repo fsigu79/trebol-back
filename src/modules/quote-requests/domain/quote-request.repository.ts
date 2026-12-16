@@ -11,37 +11,37 @@ import type {
 import type { QuoteRequestActivity, QuoteRequestActivityQuery } from './quote-request-stats.js';
 
 export interface QuoteRequestQuery {
-  /** Sin estado: todas. */
+  /** No status: all. */
   status?: QuoteRequestStatus;
-  /** Sin tipo: todas. */
+  /** No type: all. */
   type?: QuoteRequestType;
-  /** Desde 1. */
+  /** From 1. */
   page: number;
   pageSize: number;
 }
 
 export interface QuoteRequestPage {
-  /** La página pedida, de la más reciente a la más antigua. */
+  /** The requested page, newest to oldest. */
   items: QuoteRequestSummary[];
-  /** Total con los filtros de estado y tipo. */
+  /** Total with the status and type filters. */
   total: number;
-  /** Por estado, sin filtro. */
+  /** By status, unfiltered. */
   counts: QuoteRequestCounts;
-  /** Por tipo, sin filtro. */
+  /** By type, unfiltered. */
   typeCounts: QuoteRequestTypeCounts;
 }
 
-/** Puerto de persistencia de solicitudes (cotizaciones y mensajes de contacto). */
+/** Persistence port for requests (quotes and contact messages). */
 export interface QuoteRequestRepository {
-  /** La guarda con estado 'new' y sus productos en ese orden (en una transacción; 'contact' va sin productos). */
+  /** Saves it with status 'new' and its products in that order (in a transaction; 'contact' has no products). */
   create(request: NewQuoteRequest, items: QuoteRequestItem[]): Promise<QuoteRequest>;
   list(query: QuoteRequestQuery): Promise<QuoteRequestPage>;
   findById(id: string): Promise<QuoteRequest | null>;
-  /** Null si no existe. */
+  /** Null if it doesn't exist. */
   updateStatus(id: string, status: QuoteRequestStatus): Promise<QuoteRequest | null>;
-  /** False si no existía. Sus productos se borran en cascada. */
+  /** False if it didn't exist. Its products are deleted in cascade. */
   delete(id: string): Promise<boolean>;
-  /** Totales por mes y tipo, productos y países más pedidos, desde `fromMonth`. */
+  /** Totals by month and type, top products and countries, from `fromMonth`. */
   activity(query: QuoteRequestActivityQuery): Promise<QuoteRequestActivity>;
 }
 

@@ -3,13 +3,13 @@ import type {
   HowToBuySection,
 } from './how-to-buy-section.js';
 
-/** Puerto de persistencia de la sección "How to buy". */
+/** Persistence port for the "How to buy" section. */
 export interface HowToBuySectionRepository {
-  /** null si nunca se editó. */
+  /** null if it was never edited. */
   find(): Promise<HowToBuySection | null>;
-  /** Guarda el contenido y conserva la imagen actual. */
+  /** Saves the content and keeps the current image. */
   saveContent(content: HowToBuyContent): Promise<HowToBuySection>;
-  /** Cambia la imagen (null = quitarla) y conserva el contenido; si nunca se editó, parte del por defecto. */
+  /** Changes the image (null = remove it) and keeps the content; if never edited, starts from the default. */
   saveImage(imageKey: string | null): Promise<HowToBuySection>;
 }
 

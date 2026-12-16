@@ -2,37 +2,37 @@ import { BusinessRuleError } from '../../../shared/domain/domain.error.js';
 import { assertSafeHref } from './safe-href.js';
 
 /**
- * Documentos legales del sitio (/privacy-policy, /terms-of-use). Se editan desde el admin
- * en "Página web › Legal".
+ * The site's legal documents (/privacy-policy, /terms-of-use). Edited in the admin
+ * under "Website › Legal".
  *
- * El cuerpo de cada sección es texto con un formato mínimo, que el sitio convierte en HTML:
- * - una línea en blanco separa párrafos; un salto de línea simple es un salto dentro del párrafo;
- * - un bloque en el que todas las líneas empiezan con "- " es una lista con viñetas;
- * - `[texto](/ruta)` es un enlace (a una página del sitio, https://, mailto: o tel:).
+ * Each section body is text with minimal formatting, which the site turns into HTML:
+ * - a blank line separates paragraphs; a single line break is a break within the paragraph;
+ * - a block where every line starts with "- " is a bulleted list;
+ * - `[text](/path)` is a link (to a site page, https://, mailto: or tel:).
  */
 export const LEGAL_DOCUMENT_KINDS = ['privacy-policy', 'terms-of-use'] as const;
 export type LegalDocumentKind = (typeof LEGAL_DOCUMENT_KINDS)[number];
 
 export interface LegalSection {
-  /** Sin número: el sitio numera las secciones en orden. */
+  /** No number: the site numbers the sections in order. */
   title: string;
   body: string;
 }
 
 export interface LegalDocumentContent {
-  /** Título y subtítulo del banner. */
+  /** Banner title and subtitle. */
   title: string;
   subtitle: string;
   /**
-   * Fecha de la última actualización, 'YYYY-MM-DD' (el sitio la muestra en inglés tras
-   * "Last updated:"). null: todavía no se indicó (contenido por defecto).
+   * Last updated date, 'YYYY-MM-DD' (the site shows it after
+   * "Last updated:"). null: not set yet (default content).
    */
   lastUpdated: string | null;
   sections: LegalSection[];
 }
 
 export interface LegalDocument extends LegalDocumentContent {
-  /** null = nunca se editó: es el contenido por defecto. */
+  /** null = never edited: it's the default content. */
   updatedAt: Date | null;
 }
 
@@ -54,10 +54,10 @@ const MONTHS = [
   'january', 'february', 'march', 'april', 'may', 'june',
   'july', 'august', 'september', 'october', 'november', 'december',
 ];
-/** Fecha más antigua que se acepta como "última actualización". */
+/** Oldest date accepted as "last updated". */
 export const MIN_LEGAL_DATE = '2000-01-01';
 
-/** True si es una fecha real en formato 'YYYY-MM-DD' (rechaza, p. ej., 2026-02-30). */
+/** True if it is a real date in 'YYYY-MM-DD' format (rejects, e.g., 2026-02-30). */
 export function isIsoDate(value: string): boolean {
   const match = ISO_DATE.exec(value);
   if (!match) return false;
@@ -70,14 +70,14 @@ export function isIsoDate(value: string): boolean {
   );
 }
 
-/** 'YYYY-MM-DD' de una fecha (UTC). */
+/** 'YYYY-MM-DD' of a date (UTC). */
 export function toIsoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
 /**
- * Fecha guardada antes de usar 'YYYY-MM-DD': "December 14, 2026" → '2026-12-14'.
- * Un texto que no es una fecha (como el marcador "[date]") → null.
+ * Date stored before 'YYYY-MM-DD' was used: "December 14, 2026" → '2026-12-14'.
+ * Text that is not a date (like the "[date]" placeholder) → null.
  */
 export function parseStoredLegalDate(value: unknown): string | null {
   if (typeof value !== 'string') return null;
@@ -91,12 +91,12 @@ export function parseStoredLegalDate(value: unknown): string | null {
   return isIsoDate(iso) ? iso : null;
 }
 
-/** Enlaces `[texto](destino)` del cuerpo de una sección. */
+/** `[text](target)` links in a section body. */
 const LINK = /\[([^\]\n]+)\]\(([^)\s]*)\)/g;
 
 /**
- * Valida y limpia el documento. La fecha es obligatoria, real, desde 2000 y no posterior a
- * mañana (`now` + 1 día: margen para la diferencia de zona horaria con quien edita).
+ * Validates and cleans the document. The date is required, real, from 2000 and no later than
+ * tomorrow (`now` + 1 day: margin for the editor's time zone difference).
  */
 export function normalizeLegalContent(
   input: LegalDocumentContent,
@@ -105,26 +105,26 @@ export function normalizeLegalContent(
   const title = input.title.trim();
   const subtitle = input.subtitle.trim();
   const lastUpdated = input.lastUpdated?.trim() ?? '';
-  if (!title) throw new BusinessRuleError('El título es obligatorio');
+  if (!title) throw new BusinessRuleError('Title is required');
   if (!lastUpdated)
-    throw new BusinessRuleError('La fecha de actualización es obligatoria');
+    throw new BusinessRuleError('Last updated date is required');
   if (!isIsoDate(lastUpdated))
-    throw new BusinessRuleError('La fecha de actualización no es válida (AAAA-MM-DD)');
+    throw new BusinessRuleError('Last updated date is not valid (YYYY-MM-DD)');
   const latest = toIsoDate(new Date(now.getTime() + 24 * 3600 * 1000));
   if (lastUpdated < MIN_LEGAL_DATE || lastUpdated > latest)
     throw new BusinessRuleError(
-      'La fecha de actualización debe estar entre el año 2000 y hoy',
+      'Last updated date must be between the year 2000 and today',
     );
   if (input.sections.length === 0)
-    throw new BusinessRuleError('Agrega al menos una sección');
+    throw new BusinessRuleError('Add at least one section');
   if (input.sections.length > MAX_LEGAL_SECTIONS) {
     throw new BusinessRuleError(
-      `El documento admite hasta ${MAX_LEGAL_SECTIONS} secciones`,
+      `The document allows up to ${MAX_LEGAL_SECTIONS} sections`,
     );
   }
   const sections = input.sections.map((section, i) => {
     const sectionTitle = section.title.trim();
-    // Sin espacios al final de cada línea ni más de una línea en blanco seguida.
+    // No trailing spaces on each line and no more than one blank line in a row.
     const body = section.body
       .replace(/\r\n?/g, '\n')
       .split('\n')
@@ -134,11 +134,11 @@ export function normalizeLegalContent(
       .trim();
     if (!sectionTitle || !body) {
       throw new BusinessRuleError(
-        `La sección ${i + 1} necesita título y texto`,
+        `Section ${i + 1} needs a title and text`,
       );
     }
     for (const [, , href] of body.matchAll(LINK)) {
-      assertSafeHref(href, `Sección ${i + 1}`);
+      assertSafeHref(href, `Section ${i + 1}`);
     }
     return { title: sectionTitle, body };
   });

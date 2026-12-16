@@ -21,7 +21,7 @@ import { PRODUCT_REPOSITORY } from './domain/product.repository.js';
 import { DrizzleProductRepository } from './infrastructure/drizzle-product.repository.js';
 import { ProductsController } from './infrastructure/products.controller.js';
 
-/** Productos del catálogo (nombre, estado y fotos). Los activos se muestran en trebol-web. */
+/** Catalog products (name, status and photos). Active ones are shown on trebol-web. */
 @Module({
   imports: [MediaStorageModule],
   controllers: [ProductsController],
@@ -43,7 +43,7 @@ import { ProductsController } from './infrastructure/products.controller.js';
     FindPublishedProductsUseCase,
     FindProductReferencesUseCase,
   ],
-  // Las cotizaciones validan y copian los productos elegidos, y el admin ve su ficha actual.
+  // Quotes validate and copy the selected products, and the admin sees their current details.
   exports: [FindPublishedProductsUseCase, FindProductReferencesUseCase],
 })
 export class ProductsModule {}

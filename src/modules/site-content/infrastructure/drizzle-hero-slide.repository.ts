@@ -49,7 +49,7 @@ export class DrizzleHeroSlideRepository implements HeroSlideRepository {
         primaryCtaHref: content.primaryCta.href,
         secondaryCtaLabel: content.secondaryCta.label,
         secondaryCtaHref: content.secondaryCta.href,
-        // al final del carrusel, en la misma sentencia
+        // at the end of the carousel, in the same statement
         position: sql`(select coalesce(max(${heroSlides.position}) + 1, 0) from ${heroSlides})`,
       })
       .returning();
@@ -83,7 +83,7 @@ export class DrizzleHeroSlideRepository implements HeroSlideRepository {
   }
 }
 
-/** Solo las columnas presentes en `changes` (un update parcial no pisa el resto). */
+/** Only the columns present in `changes` (a partial update doesn't overwrite the rest). */
 function toColumns(changes: HeroSlideChanges): Partial<Row> {
   const columns: Partial<Row> = {};
   if (changes.title !== undefined) columns.title = changes.title;

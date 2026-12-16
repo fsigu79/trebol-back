@@ -4,19 +4,19 @@ export type HeroSlideChanges = Partial<
   HeroSlideContent & { imageKey: string | null }
 >;
 
-/** Puerto de persistencia de los slides del hero. */
+/** Persistence port for the hero slides. */
 export interface HeroSlideRepository {
-  /** Todos, ordenados por `position`. */
+  /** All of them, sorted by `position`. */
   list(): Promise<HeroSlide[]>;
   findById(id: string): Promise<HeroSlide | null>;
   count(): Promise<number>;
-  /** Lo agrega al final del carrusel, sin imagen. */
+  /** Adds it at the end of the carousel, without an image. */
   create(content: HeroSlideContent): Promise<HeroSlide>;
-  /** null si no existe. */
+  /** null if it doesn't exist. */
   update(id: string, changes: HeroSlideChanges): Promise<HeroSlide | null>;
-  /** Devuelve el slide borrado (para limpiar su imagen) o null si no existía. */
+  /** Returns the deleted slide (to clean up its image) or null if it didn't exist. */
   delete(id: string): Promise<HeroSlide | null>;
-  /** `orderedIds[i]` queda en la posición i. Devuelve la lista ya ordenada. */
+  /** `orderedIds[i]` ends up at position i. Returns the sorted list. */
   reorder(orderedIds: string[]): Promise<HeroSlide[]>;
 }
 

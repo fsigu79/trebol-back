@@ -21,8 +21,8 @@ import {
 } from './infrastructure/product-options.controllers.js';
 
 /**
- * Catálogos de opciones de producto: colores, largos de tallo y tipos de caja.
- * Se mantienen aquí y se asignan desde el editor de productos.
+ * Product option catalogs: colors, stem lengths and box types.
+ * Maintained here and assigned from the product editor.
  */
 @Module({
   controllers: [ColorsController, StemLengthsController, BoxTypesController],

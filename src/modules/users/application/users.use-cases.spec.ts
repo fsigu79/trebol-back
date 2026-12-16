@@ -42,14 +42,14 @@ function repo(overrides: Partial<UserRepository> = {}): UserRepository {
 describe('UpdateUserUseCase', () => {
   const sessions = (): SessionRevokerPort => ({ revokeAll: vi.fn() });
 
-  it('no deja que un admin se desactive a sí mismo', async () => {
+  it('does not let an admin deactivate themselves', async () => {
     const useCase = new UpdateUserUseCase(repo(), sessions());
     await expect(
       useCase.execute(ADMIN, 'u1', { isActive: false }),
     ).rejects.toThrow(BusinessRuleError);
   });
 
-  it('al desactivar a otro usuario cierra sus sesiones', async () => {
+  it('deactivating another user ends their sessions', async () => {
     const revokeAll = vi.fn();
     await new UpdateUserUseCase(repo(), { revokeAll }).execute(ADMIN, 'u2', {
       isActive: false,
@@ -57,21 +57,21 @@ describe('UpdateUserUseCase', () => {
     expect(revokeAll).toHaveBeenCalledWith('u2');
   });
 
-  it('normaliza el email', async () => {
+  it('normalizes the email', async () => {
     const update = vi.fn().mockResolvedValue(user);
     await new UpdateUserUseCase(repo({ update }), sessions()).execute(
       ADMIN,
       'u2',
       {
-        email: ' Nuevo@Mail.COM ',
+        email: ' New@Mail.COM ',
       },
     );
     expect(update).toHaveBeenCalledWith('u2', {
-      email: 'nuevo@mail.com',
+      email: 'new@mail.com',
     });
   });
 
-  it('404 si el usuario no existe', async () => {
+  it('404 if the user does not exist', async () => {
     const useCase = new UpdateUserUseCase(
       repo({ update: vi.fn().mockResolvedValue(null) }),
       sessions(),
@@ -82,8 +82,8 @@ describe('UpdateUserUseCase', () => {
   });
 });
 
-describe('protección contra autobloqueo', () => {
-  it('no deja cambiar los roles propios ni borrarse', async () => {
+describe('self-lockout protection', () => {
+  it('does not allow changing your own roles or deleting yourself', async () => {
     await expect(
       new AssignUserRolesUseCase(repo()).execute(ADMIN, 'u1', []),
     ).rejects.toThrow(BusinessRuleError);
@@ -93,17 +93,17 @@ describe('protección contra autobloqueo', () => {
   });
 });
 
-describe('escalada de privilegios', () => {
-  // Recursos humanos: gestiona usuarios, pero no tiene permisos de catálogo.
+describe('privilege escalation', () => {
+  // Human resources: manages users, but has no catalog permissions.
   const HR: Actor = {
     id: 'hr',
-    roles: ['RRHH'],
+    roles: ['HR'],
     permissions: ['users.read', 'users.create', 'users.update', 'users.reset-password', 'users.assign-roles'],
   };
   const GRANTS: Record<string, RoleGrant> = {
     'r-sa': { code: 'SUPER_ADMIN', permissions: [] },
-    'r-catalog': { code: 'CATALOGO', permissions: ['products.read', 'products.delete'] },
-    'r-reader': { code: 'LECTOR', permissions: ['users.read'] },
+    'r-catalog': { code: 'CATALOG', permissions: ['products.read', 'products.delete'] },
+    'r-reader': { code: 'READER', permissions: ['users.read'] },
   };
   const target = (roleIds: string[]) =>
     ({ ...user, roles: roleIds.map((id) => ({ id, code: GRANTS[id].code, name: id })) }) as User;
@@ -115,18 +115,18 @@ describe('escalada de privilegios', () => {
     });
   const hasher = { hash: vi.fn(async () => 'hash'), verify: vi.fn(), needsRehash: vi.fn() };
 
-  it('sin ser SUPER_ADMIN no se cambia la contraseña de un SUPER_ADMIN (ni se cierran sus sesiones)', async () => {
+  it('a non-SUPER_ADMIN cannot change a SUPER_ADMIN password (nor end their sessions)', async () => {
     const updatePasswordHash = vi.fn();
     const revokeAll = vi.fn();
     await expect(
       new ResetUserPasswordUseCase(grantsRepo(['r-sa'], { updatePasswordHash }), hasher, { revokeAll })
-        .execute(HR, 'u2', 'nueva-clave-segura'),
+        .execute(HR, 'u2', 'new-secure-password'),
     ).rejects.toThrow(ForbiddenError);
     expect(updatePasswordHash).not.toHaveBeenCalled();
     expect(revokeAll).not.toHaveBeenCalled();
   });
 
-  it('tampoco se desactiva ni se borra a un SUPER_ADMIN', async () => {
+  it('nor deactivate or delete a SUPER_ADMIN', async () => {
     const r = grantsRepo(['r-sa']);
     await expect(
       new UpdateUserUseCase(r, { revokeAll: vi.fn() }).execute(HR, 'u2', { isActive: false }),
@@ -136,35 +136,35 @@ describe('escalada de privilegios', () => {
     expect(r.delete).not.toHaveBeenCalled();
   });
 
-  it('no se asigna el rol SUPER_ADMIN ni un rol con permisos que uno no tiene', async () => {
+  it('cannot assign the SUPER_ADMIN role or a role with permissions you lack', async () => {
     const setRoles = vi.fn();
     const r = grantsRepo(['r-reader'], { setRoles });
     await expect(new AssignUserRolesUseCase(r).execute(HR, 'u2', ['r-sa'])).rejects.toThrow(
-      /Solo un SUPER_ADMIN/,
+      /Only a SUPER_ADMIN/,
     );
     await expect(new AssignUserRolesUseCase(r).execute(HR, 'u2', ['r-catalog'])).rejects.toThrow(
       /products\.read, products\.delete/,
     );
     await expect(
       new CreateUserUseCase(r, hasher).execute(HR, {
-        email: 'x@y.com', password: 'clave-segura', firstName: 'X', lastName: 'Y', roleIds: ['r-catalog'],
+        email: 'x@y.com', password: 'secure-password', firstName: 'X', lastName: 'Y', roleIds: ['r-catalog'],
       }),
     ).rejects.toThrow(ForbiddenError);
     expect(setRoles).not.toHaveBeenCalled();
     expect(r.create).not.toHaveBeenCalled();
   });
 
-  it('dentro de su alcance sí puede', async () => {
+  it('within their scope it can', async () => {
     const setRoles = vi.fn();
     await new AssignUserRolesUseCase(grantsRepo(['r-reader'], { setRoles })).execute(HR, 'u2', ['r-reader']);
     expect(setRoles).toHaveBeenCalledWith('u2', ['r-reader']);
   });
 
-  it('un SUPER_ADMIN puede todo', async () => {
+  it('a SUPER_ADMIN can do everything', async () => {
     const updatePasswordHash = vi.fn().mockResolvedValue(true);
     await new ResetUserPasswordUseCase(grantsRepo(['r-sa'], { updatePasswordHash }), hasher, {
       revokeAll: vi.fn(),
-    }).execute(ADMIN, 'u2', 'nueva-clave-segura');
+    }).execute(ADMIN, 'u2', 'new-secure-password');
     expect(updatePasswordHash).toHaveBeenCalled();
   });
 });

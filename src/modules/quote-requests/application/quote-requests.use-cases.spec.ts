@@ -49,13 +49,13 @@ const input = (overrides: Partial<QuoteRequestInput> = {}): QuoteRequestInput =>
   ...overrides,
 });
 
-describe('Solicitudes de cotización', () => {
-  it('guarda el contacto y una copia de cada producto, en el orden elegido', async () => {
+describe('Quote requests', () => {
+  it('stores the contact and a copy of each product, in the chosen order', async () => {
     const { submit, get, catalog } = setup();
     const res = await submit.execute(input({ productIds: [MIX, ROSE] }));
     expect(Object.keys(res).sort()).toEqual(['createdAt', 'id', 'number', 'reference']);
     expect(res).toMatchObject({ number: 1, reference: 'TR-00001' });
-    // Renombrar el producto después no cambia la solicitud.
+    // Renaming the product afterwards doesn't change the request.
     catalog.published.get(ROSE)!.name = 'Renamed';
     const quote = await get.execute(res.id);
     expect(quote).toMatchObject({ type: 'quote', firstName: 'Jane', company: 'Bloom & Co', status: 'new', itemCount: 2 });
@@ -65,14 +65,14 @@ describe('Solicitudes de cotización', () => {
     ]);
   });
 
-  it('al abrirla y al cambiar su estado trae la ficha actual de cada producto (null si se borró)', async () => {
+  it('opening it and changing its status bring the current details of each product (null if deleted)', async () => {
     const { submit, get, setStatus, catalog } = setup();
     const res = await submit.execute(input({ productIds: [ROSE, MIX] }));
     const rose = {
       id: ROSE,
       isPublished: false,
       imageUrl: 'https://cdn/rose.png',
-      colors: [{ name: 'Rojo intenso', hex: '#B91C1C' }],
+      colors: [{ name: 'Deep red', hex: '#B91C1C' }],
       stemLengths: [{ label: '60 cm', detail: null }],
       boxes: [{ name: 'QB', detail: 'Quarter box', stemsPerBox: 100 }],
       specs: [{ label: 'Head size', value: '5.5 - 6.0 cm' }],
@@ -90,7 +90,7 @@ describe('Solicitudes de cotización', () => {
     expect((await setStatus.execute(res.id, 'in_progress')).items[0].product).toEqual(rose);
   });
 
-  it('numera cotizaciones y mensajes de contacto en una sola serie; el número no se reutiliza al borrar', async () => {
+  it('numbers quotes and contact messages in a single series; the number is not reused after deleting', async () => {
     const { submit, get, remove } = setup();
     const first = await submit.execute(input());
     const second = await submit.execute(input({ type: 'contact', productIds: [], message: 'Hi' }));
@@ -100,28 +100,28 @@ describe('Solicitudes de cotización', () => {
     expect((await submit.execute(input())).number).toBe(3);
   });
 
-  it('quita los productos repetidos conservando el orden de la primera aparición', async () => {
+  it('removes duplicate products keeping the order of first appearance', async () => {
     const { submit, get } = setup();
     const { id } = await submit.execute(input({ productIds: [ROSE, MIX, ROSE, MIX] }));
     expect((await get.execute(id)).items.map((i) => i.productId)).toEqual([ROSE, MIX]);
   });
 
-  it('honeypot con texto: responde como si nada, pero no guarda', async () => {
+  it('honeypot with text: responds as usual, but does not store', async () => {
     const { submit, repo } = setup();
     const res = await submit.execute(input({ website: 'http://spam.example', productIds: [GONE] }));
     expect(res.id).toMatch(/^[0-9a-f-]{36}$/);
     expect(res.createdAt).toBeInstanceOf(Date);
-    // Misma forma que un envío real: número y referencia falsos.
+    // Same shape as a real submission: fake number and reference.
     expect(Object.keys(res).sort()).toEqual(['createdAt', 'id', 'number', 'reference']);
     expect(res.number).toBeGreaterThanOrEqual(1);
     expect(res.reference).toBe(`TR-${String(res.number).padStart(5, '0')}`);
     expect(repo.quotes.size).toBe(0);
-    // Vacío o con espacios = persona real.
+    // Empty or whitespace = real person.
     await submit.execute(input({ website: '  ' }));
     expect(repo.quotes.size).toBe(1);
   });
 
-  it('422 con los ids que ya no están publicados (inexistentes u ocultos), sin guardar', async () => {
+  it('422 with the ids that are no longer published (missing or hidden), without storing', async () => {
     const { submit, repo } = setup();
     const error = await submit
       .execute(input({ productIds: [ROSE, GONE, HIDDEN, GONE] }))
@@ -132,12 +132,12 @@ describe('Solicitudes de cotización', () => {
     expect(repo.quotes.size).toBe(0);
   });
 
-  it('sin productos: 422', async () => {
+  it('no products: 422', async () => {
     const { submit } = setup();
     await expect(submit.execute(input({ productIds: [] }))).rejects.toThrow(BusinessRuleError);
   });
 
-  it('mensaje de contacto: se guarda sin productos y sin consultar el catálogo', async () => {
+  it('contact message: stored without products and without querying the catalog', async () => {
     const { submit, get, catalog } = setup();
     const findPublished = vi.spyOn(catalog, 'findPublished');
     const { id } = await submit.execute(input({ type: 'contact', productIds: [], message: 'Hello' }));
@@ -145,7 +145,7 @@ describe('Solicitudes de cotización', () => {
     expect(await get.execute(id)).toMatchObject({ type: 'contact', message: 'Hello', itemCount: 0, items: [] });
   });
 
-  it('mensaje de contacto con productos: 422, sin guardar', async () => {
+  it('contact message with products: 422, without storing', async () => {
     const { submit, repo } = setup();
     await expect(submit.execute(input({ type: 'contact', productIds: [ROSE] }))).rejects.toThrow(
       'A contact message cannot include products.',
@@ -153,7 +153,7 @@ describe('Solicitudes de cotización', () => {
     expect(repo.quotes.size).toBe(0);
   });
 
-  it('filtra por tipo (y por estado a la vez); typeCounts y counts no se filtran', async () => {
+  it('filters by type (and by status at the same time); typeCounts and counts are not filtered', async () => {
     const { submit, list, setStatus } = setup();
     const q1 = await submit.execute(input({ firstName: 'Q1' }));
     await submit.execute(input({ firstName: 'Q2' }));
@@ -173,7 +173,7 @@ describe('Solicitudes de cotización', () => {
     expect(closedQuotes.total).toBe(1);
   });
 
-  it('lista paginada, más reciente primero, con filtro por estado y conteos sin filtrar', async () => {
+  it('paginated list, newest first, with status filter and unfiltered counts', async () => {
     const { submit, list, setStatus, repo } = setup();
     const ids: string[] = [];
     for (let i = 0; i < 5; i++) {
@@ -203,7 +203,7 @@ describe('Solicitudes de cotización', () => {
     expect(fresh.items.map((q) => q.firstName)).toEqual(['P4', 'P3', 'P2']);
   });
 
-  it('cambia el estado y borra; 404 si no existe', async () => {
+  it('changes the status and deletes; 404 if it does not exist', async () => {
     const { submit, get, setStatus, remove } = setup();
     const { id } = await submit.execute(input());
     expect((await setStatus.execute(id, 'in_progress')).status).toBe('in_progress');
@@ -213,13 +213,13 @@ describe('Solicitudes de cotización', () => {
     await expect(setStatus.execute(id, 'closed')).rejects.toThrow(NotFoundError);
     await expect(remove.execute(id)).rejects.toThrow(NotFoundError);
   });
-  it('resumen del dashboard: 6 meses con ceros, productos y países más pedidos, importadores', async () => {
+  it('dashboard summary: 6 months with zeros, top products and countries, importers', async () => {
     const { repo, submit, stats } = setup();
     const at = async (iso: string, over: Partial<QuoteRequestInput>) => {
       repo.now = () => new Date(iso);
       await submit.execute(input(over));
     };
-    await at('2026-06-15T12:00:00Z', { productIds: [ROSE] }); // fuera de la ventana
+    await at('2026-06-15T12:00:00Z', { productIds: [ROSE] }); // outside the window
     await at('2026-10-02T12:00:00Z', { productIds: [ROSE, MIX] });
     await at('2026-12-01T12:00:00Z', { productIds: [ROSE], country: 'NL', importsFromEcuador: false });
     await at('2026-12-05T12:00:00Z', { type: 'contact', productIds: [], country: 'NL' });

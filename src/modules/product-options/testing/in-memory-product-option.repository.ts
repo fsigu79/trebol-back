@@ -14,15 +14,15 @@ import {
 type Stored<T> = Omit<T, 'productCount'>;
 
 interface Rules<I> {
-  /** Lo que no se puede repetir (sin distinguir mayúsculas). */
+  /** What can't repeat (case-insensitive). */
   uniqueKey(input: I): string;
   duplicate(): ConflictError;
   inUse(count?: number): ConflictError;
 }
 
 /**
- * Para pruebas: mismo contrato que el repositorio Drizzle. Cuántos productos usan cada opción
- * sale de `usageOf` (p. ej. conectado al repositorio de productos en memoria) o, si no, de `usage`.
+ * For tests: same contract as the Drizzle repository. How many products use each option
+ * comes from `usageOf` (e.g. wired to the in-memory product repository) or, otherwise, from `usage`.
  */
 export class InMemoryProductOptionRepository<T extends ProductOption, I extends object>
   implements ProductOptionRepository<T, I>

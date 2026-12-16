@@ -31,16 +31,16 @@ In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by de
 
 When a task says how to test, follow it. When it says nothing, cover the behaviour you change with focused tests rather than adding broad e2e suites.
 
-## Arquitectura de este proyecto (hexagonal)
+## This project's architecture (hexagonal)
 
-Cada módulo en `src/modules/<modulo>/` tiene tres capas; las dependencias apuntan hacia adentro:
+Each module in `src/modules/<module>/` has three layers; dependencies point inward:
 
-- `domain/`: tipos, reglas de negocio y puertos (interfaces + token `Symbol`). Sin Nest, sin Drizzle, sin HTTP. Lanza errores de `src/shared/domain/domain.error.ts`.
-- `application/`: casos de uso (`*.use-case(s).ts`). Dependen solo de puertos, inyectados con `@Inject(TOKEN)`. Sin HTTP.
-- `infrastructure/`: adaptadores. Repositorios Drizzle que implementan los puertos y traducen errores de Postgres a errores de dominio; controladores HTTP con esquemas Zod; `<modulo>.module.ts` conecta puerto y adaptador con `{ provide: TOKEN, useClass: Adaptador }`.
+- `domain/`: types, business rules and ports (interfaces + `Symbol` token). No Nest, no Drizzle, no HTTP. Throws errors from `src/shared/domain/domain.error.ts`.
+- `application/`: use cases (`*.use-case(s).ts`). They depend only on ports, injected with `@Inject(TOKEN)`. No HTTP.
+- `infrastructure/`: adapters. Drizzle repositories that implement the ports and map Postgres errors to domain errors; HTTP controllers with Zod schemas; `<module>.module.ts` wires port and adapter with `{ provide: TOKEN, useClass: Adapter }`.
 
-`src/shared/` es el kernel compartido: errores de dominio, puertos comunes (hash de contraseñas, revocación de sesiones), esquema de base de datos, filtro de excepciones y módulos HTTP transversales.
+`src/shared/` is the shared kernel: domain errors, common ports (password hashing, session revocation), database schema, exception filter and cross-cutting HTTP modules.
 
-Permisos: el catálogo vive en `src/modules/permissions/domain/permission-catalog.ts`. Toda ruta lleva `@RequirePermission(PERMISSIONS.X)`, `@Can.Anyone()` o `@Public()`; si no, la librería la deniega. Después de cambiar el catálogo, ejecuta `npm run db:seed`. Después de cambiar `schema.ts`, ejecuta `npm run db:push` (el equipo decidió no generar migraciones; no crees archivos en `drizzle/`). Si push pide confirmar algo que borra o renombra datos, detente y consulta. Una columna obligatoria nueva en una tabla con filas va con `.default(...)`, o primero opcional + llenar + `.notNull()`.
+Permissions: the catalog lives in `src/modules/permissions/domain/permission-catalog.ts`. Every route has `@RequirePermission(PERMISSIONS.X)`, `@Can.Anyone()` or `@Public()`; otherwise the library denies it. After changing the catalog, run `npm run db:seed`. After changing `schema.ts`, run `npm run db:push` (the team decided not to generate migrations; don't create files in `drizzle/`). If push asks to confirm something that deletes or renames data, stop and ask. A new required column on a table with rows gets `.default(...)`, or first optional + backfill + `.notNull()`.
 
-Nombres de columnas: `<prefijo>_<columna>`, con el prefijo = 3 primeras letras de cada palabra de la tabla (`box_types` → `box_typ_name`; FK = prefijo + PK referida: `pro_box_box_typ_id`). Restricciones e índices con nombre explícito (`box_typ_pkey`, `pro_box_box_typ_id_fkey`, `use_email_key`, `pro_slug_idx`). Las propiedades TS no llevan prefijo. Detalle en `docs/database-naming.md`.
+Column names: `<prefix>_<column>`, with prefix = first 3 letters of each word of the table (`box_types` → `box_typ_name`; FK = prefix + referenced PK: `pro_box_box_typ_id`). Constraints and indexes with explicit names (`box_typ_pkey`, `pro_box_box_typ_id_fkey`, `use_email_key`, `pro_slug_idx`). TS properties have no prefix. Details in `docs/database-naming.md`.

@@ -8,22 +8,22 @@ export type ProductLineChanges = Partial<
   ProductLineContent & { imageKey: string | null }
 >;
 
-/** Puerto de persistencia de las tarjetas de product lines. */
+/** Persistence port for the product line cards. */
 export interface ProductLineRepository {
-  /** Todas, ordenadas por `position`. */
+  /** All of them, sorted by `position`. */
   list(): Promise<ProductLine[]>;
   findById(id: string): Promise<ProductLine | null>;
   count(): Promise<number>;
-  /** La agrega al final, sin imagen. */
+  /** Adds it at the end, without an image. */
   create(content: ProductLineContent): Promise<ProductLine>;
   update(id: string, changes: ProductLineChanges): Promise<ProductLine | null>;
   delete(id: string): Promise<ProductLine | null>;
   reorder(orderedIds: string[]): Promise<ProductLine[]>;
 }
 
-/** Puerto del título y descripción de la sección. */
+/** Port for the section title and description. */
 export interface ProductLinesHeaderRepository {
-  /** null si nunca se editó (se usan los valores por defecto). */
+  /** null if it was never edited (the defaults are used). */
   find(): Promise<ProductLinesHeader | null>;
   save(header: ProductLinesHeader): Promise<ProductLinesHeader>;
 }

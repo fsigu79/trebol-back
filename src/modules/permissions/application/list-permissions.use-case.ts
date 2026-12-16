@@ -10,7 +10,7 @@ export interface PermissionGroup {
   permissions: Permission[];
 }
 
-/** Lista el catálogo agrupado por módulo, listo para pintar los checkboxes del formulario de roles. */
+/** Lists the catalog grouped by module, ready to render the role form checkboxes. */
 @Injectable()
 export class ListPermissionsUseCase {
   constructor(

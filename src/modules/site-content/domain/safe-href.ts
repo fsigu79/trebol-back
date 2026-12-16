@@ -1,8 +1,8 @@
 import { BusinessRuleError } from '../../../shared/domain/domain.error.js';
 
 /**
- * Destinos permitidos para un enlace del sitio: ancla (#seccion), ruta del sitio (/catalogo),
- * URL http(s), mailto: o tel:. Bloquea `javascript:`, `data:` y URLs relativas a protocolo (//).
+ * Allowed targets for a site link: anchor (#section), site path (/catalog),
+ * http(s) URL, mailto: or tel:. Blocks `javascript:`, `data:` and protocol-relative URLs (//).
  */
 const SAFE_HREF =
   /^(#[\w-]*|\/(?!\/)[^\s]*|https?:\/\/[^\s/$.?#][^\s]*|mailto:[^\s@]+@[^\s@]+|tel:\+?[\d\s()-]{6,})$/i;
@@ -10,12 +10,12 @@ const SAFE_HREF =
 export function assertSafeHref(href: string, field: string): void {
   if (!SAFE_HREF.test(href)) {
     throw new BusinessRuleError(
-      `${field}: el enlace debe empezar con #, /, http(s)://, mailto: o tel:`,
+      `${field}: the link must start with #, /, http(s)://, mailto: or tel:`,
     );
   }
 }
 
-/** El nuevo orden debe nombrar cada elemento existente exactamente una vez. */
+/** The new order must name each existing item exactly once. */
 export function assertIsPermutation(
   existingIds: readonly string[],
   orderedIds: readonly string[],
@@ -28,7 +28,7 @@ export function assertIsPermutation(
     orderedIds.every((id) => existing.has(id));
   if (!sameSet) {
     throw new BusinessRuleError(
-      'El orden debe incluir todos los elementos, cada uno una sola vez. Recarga la página e inténtalo de nuevo.',
+      'The order must include every item, each one only once. Reload the page and try again.',
     );
   }
 }

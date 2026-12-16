@@ -19,8 +19,8 @@ import {
 } from '../../domain/domain.error.js';
 
 /**
- * Traduce los errores del dominio a respuestas HTTP. Todo lo demás
- * (HttpException, errores inesperados) sigue el manejo normal de Nest.
+ * Maps domain errors to HTTP responses. Everything else
+ * (HttpException, unexpected errors) follows Nest's normal handling.
  */
 @Catch()
 export class DomainExceptionFilter
@@ -47,7 +47,7 @@ function toHttp(error: DomainError): HttpException {
             ? new ForbiddenException(error.message)
             : new HttpException(error.message, HttpStatus.BAD_REQUEST);
   if (!error.details) return http;
-  // Mismo cuerpo de Nest ({ statusCode, message, error }) más los campos extra del error.
+  // Same Nest body ({ statusCode, message, error }) plus the error's extra fields.
   return new HttpException(
     { ...(http.getResponse() as object), ...error.details },
     http.getStatus(),

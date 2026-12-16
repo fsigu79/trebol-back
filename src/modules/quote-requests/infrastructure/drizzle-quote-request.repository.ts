@@ -34,7 +34,7 @@ type QuoteRow = typeof quoteRequests.$inferSelect;
 export class DrizzleQuoteRequestRepository implements QuoteRequestRepository {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  /** Cuántos productos tiene cada solicitud, sin traerlos. */
+  /** How many products each request has, without loading them. */
   private readonly itemCount = sql<number>`(
     select count(*)::int from ${quoteRequestItems}
     where ${quoteRequestItems.quoteRequestId} = ${quoteRequests.id}
@@ -122,8 +122,8 @@ export class DrizzleQuoteRequestRepository implements QuoteRequestRepository {
   }
 
   async activity({ fromMonth, timeZone, limit }: QuoteRequestActivityQuery): Promise<QuoteRequestActivity> {
-    // Mes en la hora del negocio. Se agrupa por posición (group by 1, 2) porque la zona va como
-    // parámetro y Postgres no reconoce dos expresiones parametrizadas como la misma.
+    // Month in business time. Grouped by position (group by 1, 2) because the zone is passed as a
+    // parameter and Postgres doesn't recognize two parameterized expressions as the same.
     const month = sql<string>`to_char(${quoteRequests.createdAt} at time zone ${timeZone}, 'YYYY-MM')`;
     const inWindow = sql`to_char(${quoteRequests.createdAt} at time zone ${timeZone}, 'YYYY-MM') >= ${fromMonth}`;
     const requests = count();
@@ -136,7 +136,7 @@ export class DrizzleQuoteRequestRepository implements QuoteRequestRepository {
       this.db
         .select({
           productId: sql<string>`${quoteRequestItems.productId}`,
-          // El nombre de la solicitud más reciente que lo pidió.
+          // The name from the most recent request that asked for it.
           name: sql<string>`(array_agg(${quoteRequestItems.productName} order by ${quoteRequests.createdAt} desc))[1]`,
           requests: countDistinct(quoteRequestItems.quoteRequestId),
         })

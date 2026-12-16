@@ -22,12 +22,12 @@ import {
   type QuoteRequestActivityQuery,
 } from '../domain/quote-request-stats.js';
 
-/** Para pruebas (unitarias y e2e): mismo contrato que el repositorio Drizzle. */
+/** For tests (unit and e2e): same contract as the Drizzle repository. */
 export class InMemoryQuoteRequestRepository implements QuoteRequestRepository {
   readonly quotes = new Map<string, QuoteRequest>();
-  /** Reloj para fijar `createdAt` en las pruebas de orden. */
+  /** Clock to set `createdAt` in ordering tests. */
   now: () => Date = () => new Date();
-  /** Como la identity de Postgres: correlativo que no se reutiliza al borrar. */
+  /** Like the Postgres identity: a sequence not reused after deleting. */
   private lastNumber = 0;
 
   async create(request: NewQuoteRequest, items: QuoteRequestItem[]) {
@@ -95,7 +95,7 @@ export class InMemoryQuoteRequestRepository implements QuoteRequestRepository {
       const [month, type] = key.split('|') as [string, QuoteRequest['type']];
       return { month, type, requests };
     });
-    // Por producto: en cuántas solicitudes aparece (una vez por solicitud), con su último nombre.
+    // Per product: how many requests it appears in (once per request), with its latest name.
     const names = new Map<string, string>();
     const productKeys: string[] = [];
     for (const { q } of [...inWindow].sort((a, b) => a.q.createdAt.getTime() - b.q.createdAt.getTime())) {
@@ -124,7 +124,7 @@ export class InMemoryQuoteRequestRepository implements QuoteRequestRepository {
   }
 }
 
-/** Catálogo fijo: solo "existen publicados" los productos agregados a `published`. */
+/** Fixed catalog: only products added to `published` "exist as published". */
 export class InMemoryProductCatalog implements ProductCatalog {
   readonly published = new Map<string, QuotableProduct>();
 
@@ -140,7 +140,7 @@ export class InMemoryProductCatalog implements ProductCatalog {
     });
   }
 
-  /** Ficha actual de los productos de `published` (publicados, con opciones vacías salvo `references`). */
+  /** Current details of the `published` products (published, with empty options unless in `references`). */
   readonly references = new Map<string, QuotedProductReference>();
 
   async findReferences(ids: string[]): Promise<QuotedProductReference[]> {

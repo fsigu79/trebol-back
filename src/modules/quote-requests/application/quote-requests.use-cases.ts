@@ -33,30 +33,30 @@ import {
   type QuoteRequestStats,
 } from '../domain/quote-request-stats.js';
 
-/** Lo que envía el formulario del sitio: tipo, contacto, productos elegidos y el campo trampa. */
+/** What the site form sends: type, contact, chosen products and the trap field. */
 export interface QuoteRequestInput extends QuoteRequestContact {
-  /** 'quote' (por defecto) exige productos; 'contact' va sin productos. */
+  /** 'quote' (default) requires products; 'contact' has no products. */
   type?: QuoteRequestType;
-  /** Ids de productos, en el orden elegido (puede traer repetidos). Vacío en 'contact'. */
+  /** Product ids, in the chosen order (may include duplicates). Empty for 'contact'. */
   productIds: string[];
-  /** Campo oculto (honeypot): una persona lo deja vacío; si viene con texto, es un bot. */
+  /** Hidden field (honeypot): a person leaves it empty; if it has text, it's a bot. */
   website?: string;
 }
 
-/** Respuesta del envío: lo mínimo para confirmar. */
+/** Submit response: the minimum to confirm. */
 export interface SubmittedQuoteRequest {
   id: string;
   createdAt: Date;
-  /** Correlativo de la solicitud. */
+  /** Sequential number of the request. */
   number: number;
-  /** Referencia para mostrar al cliente, p. ej. TR-00004. */
+  /** Reference to show the customer, e.g. TR-00004. */
   reference: string;
 }
 
 /**
- * Público. Formulario "Get Your Quote" (type 'quote'): valida que cada producto siga publicado
- * y guarda la solicitud con una copia de nombre, slug y categoría de cada uno.
- * Formulario "Contact Us" (type 'contact'): guarda el mensaje sin productos.
+ * Public. "Get Your Quote" form (type 'quote'): checks that each product is still published
+ * and stores the request with a copy of each one's name, slug and category.
+ * "Contact Us" form (type 'contact'): stores the message without products.
  */
 @Injectable()
 export class SubmitQuoteRequestUseCase {
@@ -66,7 +66,7 @@ export class SubmitQuoteRequestUseCase {
   ) {}
 
   async execute(input: QuoteRequestInput): Promise<SubmittedQuoteRequest> {
-    // Bot: se le responde como si todo hubiera salido bien, pero no se guarda nada.
+    // Bot: respond as if everything went fine, but store nothing.
     if (input.website?.trim()) {
       const number = randomInt(1, 100_000);
       return { id: randomUUID(), createdAt: new Date(), number, reference: formatQuoteReference(number) };
@@ -91,13 +91,13 @@ export class SubmitQuoteRequestUseCase {
     return { id: saved.id, createdAt: saved.createdAt, number: saved.number, reference: saved.reference };
   }
 
-  /** Mensaje de contacto: no lleva productos. */
+  /** Contact message: no products. */
   private noItems(ids: string[]): QuoteRequestItem[] {
     if (ids.length) throw contactWithProducts();
     return [];
   }
 
-  /** Cotización: al menos un producto, y todos publicados (si no, 422 con los que faltan). */
+  /** Quote: at least one product, all published (otherwise 422 with the missing ones). */
   private async quotableItems(ids: string[]): Promise<QuoteRequestItem[]> {
     if (!ids.length) throw noProducts();
     const published = new Map((await this.catalog.findPublished(ids)).map((p) => [p.id, p]));
@@ -119,7 +119,7 @@ export interface QuoteRequestListView {
   typeCounts: QuoteRequestTypeCounts;
 }
 
-/** Admin: listado paginado, de la más reciente a la más antigua, con cuántas hay por estado y por tipo. */
+/** Admin: paginated list, newest to oldest, with how many there are by status and by type. */
 @Injectable()
 export class ListQuoteRequestsUseCase {
   constructor(@Inject(QUOTE_REQUEST_REPOSITORY) private readonly quotes: QuoteRequestRepository) {}
@@ -130,7 +130,7 @@ export class ListQuoteRequestsUseCase {
   }
 }
 
-/** A cada producto pedido le agrega su ficha actual del catálogo (null si ya no existe). */
+/** Adds the current catalog details to each requested product (null if it no longer exists). */
 async function withProductReferences(quote: QuoteRequest, catalog: ProductCatalog): Promise<QuoteRequestDetail> {
   const ids = uniqueInOrder(quote.items.flatMap((item) => (item.productId ? [item.productId] : [])));
   const references = new Map((await catalog.findReferences(ids)).map((p) => [p.id, p]));
@@ -143,7 +143,7 @@ async function withProductReferences(quote: QuoteRequest, catalog: ProductCatalo
   };
 }
 
-/** Admin: una solicitud con la ficha actual de cada producto pedido. */
+/** Admin: a request with the current details of each requested product. */
 @Injectable()
 export class GetQuoteRequestUseCase {
   constructor(
@@ -159,8 +159,8 @@ export class GetQuoteRequestUseCase {
 }
 
 /**
- * Admin: mueve la solicitud entre 'new', 'in_progress' y 'closed' (en cualquier sentido).
- * Responde igual que GET, con la ficha de los productos, para que el admin la reemplace tal cual.
+ * Admin: moves the request between 'new', 'in_progress' and 'closed' (in any direction).
+ * Responds like GET, with the product details, so the admin can replace it as-is.
  */
 @Injectable()
 export class UpdateQuoteRequestStatusUseCase {
@@ -185,7 +185,7 @@ export class DeleteQuoteRequestUseCase {
   }
 }
 
-/** Resumen para el dashboard del admin: últimos meses, productos y países que más piden. */
+/** Admin dashboard summary: last months, top products and countries. */
 @Injectable()
 export class GetQuoteRequestStatsUseCase {
   constructor(@Inject(QUOTE_REQUEST_REPOSITORY) private readonly quotes: QuoteRequestRepository) {}

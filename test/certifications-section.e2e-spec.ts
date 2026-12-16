@@ -1,6 +1,6 @@
 /**
- * E2E de la sección de certificaciones: la app real (guards, validación, subida y servido de la imagen),
- * con el repositorio en memoria en lugar de PostgreSQL.
+ * Certifications section E2E: the real app (guards, validation, image upload and serving),
+ * with the in-memory repository instead of PostgreSQL.
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,7 +15,7 @@ import { InMemoryCertificationsSectionRepository } from '../src/modules/site-con
 const storageRoot = mkdtempSync(join(tmpdir(), 'trebol-e2e-certs-'));
 Object.assign(process.env, {
   NODE_ENV: 'test',
-  DATABASE_URL: 'postgresql://e2e:e2e@127.0.0.1:1/e2e', // nunca se usa: no hay consultas reales
+  DATABASE_URL: 'postgresql://e2e:e2e@127.0.0.1:1/e2e', // never used: there are no real queries
   APP_URL: 'http://api.test',
   STORAGE_ROOT: storageRoot,
 });
@@ -30,7 +30,7 @@ const { CERTIFICATIONS_SECTION_REPOSITORY } = await import(
   '../src/modules/site-content/domain/certifications-section.repository.js'
 );
 
-/** PNG 1×1 válido. */
+/** Valid 1×1 PNG. */
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
@@ -50,7 +50,7 @@ const USERS: Record<string, AuthUser> = {
   viewer: user(2, ['VENTAS'], ['users.read']),
 };
 
-describe('Certificaciones del home (e2e)', () => {
+describe('Home certifications (e2e)', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
   const token: Record<string, string> = {};
@@ -93,19 +93,19 @@ describe('Certificaciones del home (e2e)', () => {
     rmSync(storageRoot, { recursive: true, force: true });
   });
 
-  it('GET público: contenido por defecto', async () => {
+  it('public GET: default content', async () => {
     const res = await http.get(BASE).expect(200);
     expect(res.body).toMatchObject({ title: 'Certified From Field to Shipment', imageUrl: null });
     expect(res.body.items.map((i: { name: string }) => i.name)).toEqual(['Flor Ecuador', 'BASC Certified']);
   });
 
-  it('editar exige sesión (401) y permiso (403)', async () => {
+  it('editing requires a session (401) and permission (403)', async () => {
     await http.put(BASE).send(body).expect(401);
     await http.put(BASE).set(auth('viewer')).send(body).expect(403);
     await http.post(`${BASE}/image`).set(auth('viewer')).attach('image', PNG, 'a.png').expect(403);
   });
 
-  it('valida el cuerpo (400) y bloquea enlaces peligrosos (422)', async () => {
+  it('validates the body (400) and blocks dangerous links (422)', async () => {
     await http.put(BASE).set(auth('admin')).send({ ...body, title: '' }).expect(400);
     await http.put(BASE).set(auth('admin')).send({ ...body, items: [] }).expect(400);
     const five = Array.from({ length: 5 }, (_, i) => ({ name: `C${i}`, text: 'x' }));
@@ -113,11 +113,11 @@ describe('Certificaciones del home (e2e)', () => {
     await http.put(BASE).set(auth('admin')).send({ ...body, cta: { label: 'X', href: 'javascript:x' } }).expect(422);
   });
 
-  it('edita el contenido, sube la imagen y la quita', async () => {
+  it('edits the content, uploads the image and removes it', async () => {
     const saved = await http.put(BASE).set(auth('admin')).send(body).expect(200);
     expect(saved.body.items).toHaveLength(3);
-    await http.post(`${BASE}/image`).set(auth('admin')).attach('image', Buffer.from('hola'), 'x.png').expect(415);
-    const withImage = await http.post(`${BASE}/image`).set(auth('admin')).attach('image', PNG, 'fondo.png').expect(200);
+    await http.post(`${BASE}/image`).set(auth('admin')).attach('image', Buffer.from('hello'), 'x.png').expect(415);
+    const withImage = await http.post(`${BASE}/image`).set(auth('admin')).attach('image', PNG, 'background.png').expect(200);
     expect(withImage.body).toMatchObject({ title: 'Certified Quality', cta: { href: '/quality' } });
     expect(withImage.body.items[1].name).toBe('Rainforest Alliance');
     expect(withImage.body.imageUrl).toMatch(/^http:\/\/api\.test\/media\/site\/home\/certifications\/[a-f0-9-]{36}\.png$/);

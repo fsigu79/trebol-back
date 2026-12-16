@@ -1,6 +1,6 @@
 /**
- * Sincroniza el catálogo de permisos, crea el rol SUPER_ADMIN y el primer administrador.
- * Es idempotente: se puede ejecutar cada vez que agregas permisos al catálogo.
+ * Syncs the permission catalog, creates the SUPER_ADMIN role and the first administrator.
+ * It's idempotent: run it every time you add permissions to the catalog.
  *
  *   npm run db:seed
  */
@@ -15,13 +15,13 @@ import {
 import { permissions, roles, userRoles, users } from './schema.js';
 
 const { DATABASE_URL, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD } = process.env;
-if (!DATABASE_URL) throw new Error('Falta DATABASE_URL');
+if (!DATABASE_URL) throw new Error('DATABASE_URL is missing');
 
 const db = drizzle({ connection: DATABASE_URL });
 
 try {
   await db.transaction(async (tx) => {
-    // 1) Catálogo de permisos: inserta los nuevos, actualiza descripciones, borra los retirados.
+    // 1) Permission catalog: inserts new ones, updates descriptions, deletes retired ones.
     await tx
       .insert(permissions)
       .values(ALL_PERMISSIONS.map((p) => ({ ...p })))
@@ -37,26 +37,26 @@ try {
       .where(notInArray(permissions.code, ALL_PERMISSION_CODES))
       .returning({ code: permissions.code });
     console.log(
-      `Permisos: ${ALL_PERMISSIONS.length} sincronizados, ${removed.length} retirados`,
+      `Permissions: ${ALL_PERMISSIONS.length} synced, ${removed.length} retired`,
     );
 
-    // 2) Rol SUPER_ADMIN (acceso total, no se puede borrar).
+    // 2) SUPER_ADMIN role (full access, can't be deleted).
     const [superAdmin] = await tx
       .insert(roles)
       .values({
         code: SUPER_ADMIN_ROLE,
-        name: 'Super administrador',
-        description: 'Acceso total al sistema',
+        name: 'Super administrator',
+        description: 'Full system access',
         isSystem: true,
       })
       .onConflictDoUpdate({ target: roles.code, set: { isSystem: true } })
       .returning({ id: roles.id });
-    console.log(`Rol ${SUPER_ADMIN_ROLE} listo`);
+    console.log(`Role ${SUPER_ADMIN_ROLE} ready`);
 
-    // 3) Primer administrador, solo si no existe (nunca cambia su contraseña).
+    // 3) First administrator, only if it doesn't exist (never changes its password).
     if (!SEED_ADMIN_EMAIL || !SEED_ADMIN_PASSWORD) {
       console.log(
-        'SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD no definidos: no se crea administrador',
+        'SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD not set: no administrator created',
       );
       return;
     }
@@ -66,24 +66,24 @@ try {
       .from(users)
       .where(eq(users.email, email));
     if (existing) {
-      console.log(`El administrador ${email} ya existe`);
+      console.log(`Administrator ${email} already exists`);
       return;
     }
     if (SEED_ADMIN_PASSWORD.length < 8)
-      throw new Error('SEED_ADMIN_PASSWORD debe tener al menos 8 caracteres');
+      throw new Error('SEED_ADMIN_PASSWORD must be at least 8 characters');
     const [admin] = await tx
       .insert(users)
       .values({
         email,
         passwordHash: await new PasswordHasher().hash(SEED_ADMIN_PASSWORD),
-        firstName: 'Administrador',
-        lastName: 'del sistema',
+        firstName: 'System',
+        lastName: 'Administrator',
       })
       .returning({ id: users.id });
     await tx
       .insert(userRoles)
       .values({ userId: admin.id, roleId: superAdmin.id });
-    console.log(`Administrador ${email} creado con rol ${SUPER_ADMIN_ROLE}`);
+    console.log(`Administrator ${email} created with role ${SUPER_ADMIN_ROLE}`);
   });
 } finally {
   await db.$client.end();

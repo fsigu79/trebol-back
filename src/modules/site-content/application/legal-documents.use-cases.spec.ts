@@ -25,8 +25,8 @@ function setup() {
   };
 }
 
-describe('Documentos legales', () => {
-  it('sin editar devuelve los textos del diseño', async () => {
+describe('Legal documents', () => {
+  it('unedited, returns the design texts', async () => {
     const { get } = setup();
     const privacy = await get.execute('privacy-policy');
     const terms = await get.execute('terms-of-use');
@@ -38,24 +38,24 @@ describe('Documentos legales', () => {
     );
   });
 
-  it('guarda recortado, limpia las líneas en blanco de más y no toca el otro documento', async () => {
+  it('saves trimmed, removes extra blank lines and leaves the other document alone', async () => {
     const { get, update } = setup();
     await update.execute(
       'privacy-policy',
-      content('  Uno.  \r\n\r\n\r\n\r\n- a\n- b  '),
+      content('  One.  \r\n\r\n\r\n\r\n- a\n- b  '),
     );
     const saved = await get.execute('privacy-policy');
     expect(saved).toMatchObject({
       title: 'Privacy Policy',
       subtitle: 'How we protect it.',
       lastUpdated: '2026-12-14',
-      sections: [{ title: 'Who We Are', body: 'Uno.\n\n- a\n- b' }],
+      sections: [{ title: 'Who We Are', body: 'One.\n\n- a\n- b' }],
     });
     expect(saved.updatedAt).toBeInstanceOf(Date);
     expect((await get.execute('terms-of-use')).updatedAt).toBeNull();
   });
 
-  it('acepta enlaces del sitio, mailto y https; rechaza javascript:', async () => {
+  it('accepts site links, mailto and https; rejects javascript:', async () => {
     const { update } = setup();
     await expect(
       update.execute(
@@ -70,25 +70,25 @@ describe('Documentos legales', () => {
     ).rejects.toThrow(BusinessRuleError);
   });
 
-  it('exige título, fecha y secciones completas', async () => {
+  it('requires a title, a date and complete sections', async () => {
     const { update } = setup();
     await expect(
       update.execute('privacy-policy', { ...content('x'), lastUpdated: ' ' }),
-    ).rejects.toThrow('fecha');
+    ).rejects.toThrow('date');
     for (const lastUpdated of ['December 14, 2026', '2026-02-30', '1999-12-31', '2999-01-01']) {
       await expect(
         update.execute('privacy-policy', { ...content('x'), lastUpdated }),
-      ).rejects.toThrow('fecha');
+      ).rejects.toThrow('date');
     }
     await expect(
       update.execute('privacy-policy', content('   ')),
-    ).rejects.toThrow('sección 1');
+    ).rejects.toThrow('Section 1');
     await expect(
       update.execute('privacy-policy', { ...content('x'), sections: [] }),
     ).rejects.toThrow(BusinessRuleError);
   });
 
-  it('lee como fecha lo guardado antes como texto; un marcador queda sin fecha', () => {
+  it('reads text stored earlier as a date; a placeholder has no date', () => {
     expect(parseStoredLegalDate('December 14, 2026')).toBe('2026-12-14');
     expect(parseStoredLegalDate(' march 3, 2025 ')).toBe('2025-03-03');
     expect(parseStoredLegalDate('2026-12-14')).toBe('2026-12-14');

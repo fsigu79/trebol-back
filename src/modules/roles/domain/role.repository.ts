@@ -1,13 +1,13 @@
 import type { NewRole, Role, RoleChanges } from './role.js';
 
-/** Puerto de persistencia de roles. Lanza ConflictError si el código ya existe. */
+/** Role persistence port. Throws ConflictError if the code already exists. */
 export interface RoleRepository {
   create(role: NewRole): Promise<Role>;
   findById(id: string): Promise<Role | null>;
   findAll(): Promise<Role[]>;
-  /** null si el rol no existe. */
+  /** null if the role doesn't exist. */
   update(id: string, changes: RoleChanges): Promise<Role | null>;
-  /** Reemplaza todos los permisos del rol. */
+  /** Replaces all of the role's permissions. */
   setPermissions(id: string, permissionCodes: string[]): Promise<void>;
   delete(id: string): Promise<boolean>;
 }

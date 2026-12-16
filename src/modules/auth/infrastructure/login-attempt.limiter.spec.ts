@@ -13,7 +13,7 @@ function setup() {
 }
 
 describe('LoginAttemptLimiter', () => {
-  it('bloquea la cuenta para una IP tras 5 fallos, sin afectar a otras IP', () => {
+  it('locks the account for an IP after 5 failures, without affecting other IPs', () => {
     const { limiter } = setup();
     for (let i = 0; i < MAX_FAILURES_PER_ACCOUNT_AND_IP - 1; i++) limiter.recordFailure('a@x.com', '1.1.1.1');
     expect(limiter.retryAfterMs('a@x.com', '1.1.1.1')).toBe(0);
@@ -23,24 +23,24 @@ describe('LoginAttemptLimiter', () => {
     expect(limiter.retryAfterMs('b@x.com', '1.1.1.1')).toBe(0);
   });
 
-  it('bloquea la cuenta desde cualquier IP tras 20 fallos repartidos (ataque distribuido)', () => {
+  it('locks the account from any IP after 20 spread-out failures (distributed attack)', () => {
     const { limiter } = setup();
     for (let i = 0; i < MAX_FAILURES_PER_ACCOUNT; i++) limiter.recordFailure('a@x.com', `10.0.0.${i}`);
     expect(limiter.retryAfterMs('a@x.com', '9.9.9.9')).toBeGreaterThan(0);
   });
 
-  it('el bloqueo termina al cumplirse la ventana', () => {
+  it('the lock ends when the window expires', () => {
     const { limiter, advance } = setup();
     for (let i = 0; i < MAX_FAILURES_PER_ACCOUNT_AND_IP; i++) limiter.recordFailure('a@x.com', '1.1.1.1');
     advance(LOGIN_WINDOW_MS - 1);
     expect(limiter.retryAfterMs('a@x.com', '1.1.1.1')).toBe(1);
     advance(1);
     expect(limiter.retryAfterMs('a@x.com', '1.1.1.1')).toBe(0);
-    limiter.recordFailure('a@x.com', '1.1.1.1'); // un fallo nuevo empieza otra ventana
+    limiter.recordFailure('a@x.com', '1.1.1.1'); // a new failure starts another window
     expect(limiter.retryAfterMs('a@x.com', '1.1.1.1')).toBe(0);
   });
 
-  it('un login correcto limpia los fallos de esa IP', () => {
+  it("a successful login clears that IP's failures", () => {
     const { limiter } = setup();
     for (let i = 0; i < MAX_FAILURES_PER_ACCOUNT_AND_IP - 1; i++) limiter.recordFailure('a@x.com', '1.1.1.1');
     limiter.recordSuccess('a@x.com', '1.1.1.1');

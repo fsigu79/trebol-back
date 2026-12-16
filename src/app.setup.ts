@@ -9,31 +9,31 @@ import helmet from 'helmet';
 import type { Env } from './config/env.js';
 import { isAllowedOrigin } from './shared/infrastructure/http/cors.js';
 
-/** Tamaño máximo de un cuerpo JSON o urlencoded. */
+/** Maximum size of a JSON or urlencoded body. */
 export const BODY_LIMIT = '100kb';
 
 /**
- * Configuración HTTP común de la app. La usan main.ts y los tests e2e,
- * para que los tests prueben exactamente lo mismo que corre en producción.
+ * Shared HTTP configuration of the app. Used by main.ts and the e2e tests,
+ * so the tests exercise exactly what runs in production.
  */
 export function configureApp(app: INestApplication): void {
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
   const express = app as NestExpressApplication;
-  // IP real del cliente detrás de un proxy (para los límites por IP y la sesión). 0 = sin proxy.
+  // Real client IP behind a proxy (for per-IP limits and the session). 0 = no proxy.
   const proxyHops = config.get('TRUST_PROXY_HOPS', { infer: true });
   express.set('trust proxy', proxyHops > 0 ? proxyHops : false);
 
   app.use(helmet());
-  // CSRF: rechaza POST/PUT/PATCH/DELETE que un navegador manda desde otro origen, salvo el admin
-  // (ADMIN_ORIGINS). El formulario de cotización de trebol-web es público y no usa la cookie.
+  // CSRF: rejects POST/PUT/PATCH/DELETE a browser sends from another origin, except the admin
+  // (ADMIN_ORIGINS). The trebol-web quote form is public and doesn't use the cookie.
   app.enableCsrfProtection({
     trustedOrigins: config.get('ADMIN_ORIGINS', { infer: true }),
     exclude: [{ path: 'quote-requests', method: RequestMethod.POST }],
   });
-  // Cuerpos JSON y de formulario: 100 kB como máximo (el límite por defecto de Express, fijado a
-  // propósito). Las subidas de imágenes son multipart y las maneja multer con su propio límite.
-  // Registrar los parsers aquí hace que Nest no agregue los suyos (mismos nombres).
+  // JSON and form bodies: 100 kB max (Express's default limit, set on purpose).
+  // Image uploads are multipart and handled by multer with its own limit.
+  // Registering the parsers here keeps Nest from adding its own (same names).
   express.useBodyParser('json', { limit: BODY_LIMIT });
   express.useBodyParser('urlencoded', { limit: BODY_LIMIT, extended: true });
   const allowed = config.get('CORS_ORIGINS', { infer: true });
@@ -46,7 +46,7 @@ export function configureApp(app: INestApplication): void {
       done(null, isAllowedOrigin(origin, allowed, development)),
     credentials: true,
   });
-  // /health y /media/* (imágenes públicas) quedan fuera del prefijo /api.
+  // /health and /media/* (public images) stay outside the /api prefix.
   app.setGlobalPrefix('api', { exclude: ['health', 'media/*key'] });
   app.useGlobalPipes(new StandardSchemaValidationPipe());
 }

@@ -1,24 +1,24 @@
 import { Injectable } from '@nestjs/common';
 
-/** Ventana de conteo y de bloqueo. */
+/** Counting and lockout window. */
 export const LOGIN_WINDOW_MS = 15 * 60_000;
-/** Fallos permitidos desde una misma IP contra una cuenta. */
+/** Failures allowed from a single IP against an account. */
 export const MAX_FAILURES_PER_ACCOUNT_AND_IP = 5;
 /**
- * Fallos permitidos contra una cuenta sumando todas las IP (ataque distribuido). Es más alto
- * que el de arriba para que un atacante no pueda bloquear al dueño de la cuenta con pocos intentos.
+ * Failures allowed against an account across all IPs (distributed attack). Higher than the
+ * one above so an attacker can't lock out the account owner with a few attempts.
  */
 export const MAX_FAILURES_PER_ACCOUNT = 20;
 
 interface Counter {
   failures: number;
-  /** Cuándo se reinicia el contador (y termina el bloqueo). */
+  /** When the counter resets (and the lock ends). */
   resetAt: number;
 }
 
 /**
- * Freno contra fuerza bruta por cuenta, además del límite por IP de @Throttle en /auth/login.
- * En memoria: suficiente con una instancia de la API; con varias, cada una cuenta lo suyo.
+ * Per-account brute-force brake, on top of the per-IP @Throttle limit on /auth/login.
+ * In memory: enough with one API instance; with several, each one counts its own.
  */
 @Injectable()
 export class LoginAttemptLimiter {
@@ -26,7 +26,7 @@ export class LoginAttemptLimiter {
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  /** Milisegundos que faltan para poder intentar de nuevo, o 0 si puede intentar ya. */
+  /** Milliseconds left until another attempt is allowed, or 0 if it can try now. */
   retryAfterMs(email: string, ip: string): number {
     const now = this.now();
     const blockedUntil = [
@@ -46,7 +46,7 @@ export class LoginAttemptLimiter {
     }
   }
 
-  /** Un login correcto limpia los fallos de esa IP (no los de otras IP contra la misma cuenta). */
+  /** A successful login clears that IP's failures (not other IPs' against the same account). */
   recordSuccess(email: string, ip: string): void {
     this.counters.delete(accountIpKey(email, ip));
   }
@@ -56,7 +56,7 @@ export class LoginAttemptLimiter {
     return counter && counter.resetAt > now && counter.failures >= max ? counter.resetAt : 0;
   }
 
-  /** Quita los contadores vencidos para que el mapa no crezca sin límite. */
+  /** Removes expired counters so the map doesn't grow unbounded. */
   private sweep(now: number): void {
     if (this.counters.size < 1_000) return;
     for (const [key, counter] of this.counters) {

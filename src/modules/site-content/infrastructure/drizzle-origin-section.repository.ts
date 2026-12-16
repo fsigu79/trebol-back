@@ -11,12 +11,12 @@ import {
 } from '../domain/origin-section.js';
 import type { OriginSectionRepository } from '../domain/origin-section.repository.js';
 
-/** Lo que se guarda en site_sections.content (JSON). */
+/** What is stored in site_sections.content (JSON). */
 interface StoredOrigin extends OriginContent {
   imageKey: string | null;
 }
 
-/** "Our Origin" como JSON en site_sections ('home.origin'). */
+/** "Our Origin" as JSON in site_sections ('home.origin'). */
 @Injectable()
 export class DrizzleOriginSectionRepository implements OriginSectionRepository {
   constructor(@InjectDrizzle() private readonly db: Database) {}

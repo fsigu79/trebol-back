@@ -48,8 +48,8 @@ import {
   type ReorderHeroSlidesBody,
 } from './site-content.schemas.js';
 
-/** Hero (carrusel) del home: GET público para trebol-web; el resto, para el admin. */
-@ApiTags('Sitio web · Home')
+/** Home hero (carousel): public GET for trebol-web; the rest is for the admin. */
+@ApiTags('Website · Home')
 @Controller('site/home/hero')
 export class HeroSlidesController {
   constructor(
@@ -64,14 +64,14 @@ export class HeroSlidesController {
     private readonly reorderSlides: ReorderHeroSlidesUseCase,
   ) {}
 
-  @ApiOperation({ summary: 'Slides activos, en orden (público: lo consume trebol-web)' })
+  @ApiOperation({ summary: 'Active slides, in order (public: used by trebol-web)' })
   @Public()
   @Get()
   async published() {
     return { slides: await this.listPublished.execute() };
   }
 
-  @ApiOperation({ summary: 'Todos los slides, activos e inactivos, en orden' })
+  @ApiOperation({ summary: 'All slides, active and inactive, in order' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Get('slides')
@@ -79,7 +79,7 @@ export class HeroSlidesController {
     return this.listAll.execute();
   }
 
-  @ApiOperation({ summary: 'Un slide' })
+  @ApiOperation({ summary: 'A slide' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Get('slides/:id')
@@ -87,7 +87,7 @@ export class HeroSlidesController {
     return this.getOne.execute(id);
   }
 
-  @ApiOperation({ summary: 'Crea un slide al final del carrusel (sin imagen)' })
+  @ApiOperation({ summary: 'Creates a slide at the end of the carousel (without an image)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Post('slides')
@@ -95,7 +95,7 @@ export class HeroSlidesController {
     return this.createSlide.execute(body);
   }
 
-  @ApiOperation({ summary: 'Edita textos, botones y si está activo' })
+  @ApiOperation({ summary: 'Edits texts, buttons and whether it is active' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Put('slides/:id')
@@ -106,7 +106,7 @@ export class HeroSlidesController {
     return this.updateSlide.execute(id, body);
   }
 
-  @ApiOperation({ summary: 'Borra el slide y su imagen' })
+  @ApiOperation({ summary: 'Deletes the slide and its image' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Delete('slides/:id')
@@ -115,7 +115,7 @@ export class HeroSlidesController {
     await this.deleteSlide.execute(id);
   }
 
-  @ApiOperation({ summary: 'Cambia el orden: ids de todos los slides, del primero al último' })
+  @ApiOperation({ summary: 'Changes the order: ids of every slide, first to last' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Put('order')
@@ -123,7 +123,7 @@ export class HeroSlidesController {
     return this.reorderSlides.execute(body.ids);
   }
 
-  @ApiOperation({ summary: 'Sube la imagen del slide (JPEG, PNG, WebP o AVIF, máx. 5 MB)' })
+  @ApiOperation({ summary: 'Uploads the slide image (JPEG, PNG, WebP or AVIF, max. 5 MB)' })
   @ApiCookieAuth()
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -136,26 +136,26 @@ export class HeroSlidesController {
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Post('slides/:id/image')
   @HttpCode(200)
-  // Los guards corren antes que el interceptor: sin permiso no se escribe ningún archivo.
+  // Guards run before the interceptor: without permission no file is written.
   @UseInterceptors(
     FileInterceptor('image', {
       storage: uploadToDisk({
         disk: MEDIA_DISK,
-        contentTypes: IMAGE_CONTENT_TYPES, // tipo detectado por los bytes; otro => 415
+        contentTypes: IMAGE_CONTENT_TYPES, // type detected from the bytes; any other => 415
         key: (file) => `site/home/hero/${randomUUID()}${file.extension}`,
       }),
-      limits: { fileSize: MAX_HERO_IMAGE_BYTES, files: 1 }, // más grande => 413
+      limits: { fileSize: MAX_HERO_IMAGE_BYTES, files: 1 }, // larger => 413
     }),
   )
   uploadImage(
     @Param('id', { schema: slideIdSchema }) id: string,
     @UploadedFile() file: StoredUpload | undefined,
   ) {
-    if (!file) throw new BadRequestException('Falta el archivo en el campo "image"');
+    if (!file) throw new BadRequestException('Missing file in the "image" field');
     return this.setImage.execute(id, file.key);
   }
 
-  @ApiOperation({ summary: 'Quita la imagen del slide' })
+  @ApiOperation({ summary: 'Removes the slide image' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Delete('slides/:id/image')

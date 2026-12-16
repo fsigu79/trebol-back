@@ -1,36 +1,36 @@
 import type { Product, ProductContent, ProductImage, ProductOptions } from './product.js';
 
-/** Puerto de persistencia de productos y sus fotos. */
+/** Persistence port for products and their photos. */
 export interface ProductRepository {
-  /** Todos, ordenados por `position`, con sus fotos en orden. */
+  /** All of them, sorted by `position`, with their photos in order. */
   list(): Promise<Product[]>;
   findById(id: string): Promise<Product | null>;
-  /** Los que existan de esos ids (sin orden garantizado); los que no existen se omiten. */
+  /** The existing ones among those ids (no guaranteed order); missing ones are skipped. */
   findByIds(ids: string[]): Promise<Product[]>;
-  /** El producto con ese slug (exacto, ya normalizado), activo o no. */
+  /** The product with that slug (exact, already normalized), active or not. */
   findBySlug(slug: string): Promise<Product | null>;
   /**
-   * Lo agrega al final, sin fotos, con sus opciones (en una transacción).
-   * Lanza BusinessRuleError si la categoría o alguna opción no existe
-   * y ConflictError si el slug ya lo usa otro producto.
+   * Appends it at the end, without photos, with its options (in a transaction).
+   * Throws BusinessRuleError if the category or any option doesn't exist
+   * and ConflictError if another product already uses the slug.
    */
   create(content: ProductContent, options: ProductOptions): Promise<Product>;
   /**
-   * Cada lista de `options` presente reemplaza la actual (en ese orden); las ausentes no cambian.
-   * Todo en una transacción. Null si el producto no existe; ConflictError si el slug está ocupado.
+   * Each list present in `options` replaces the current one (in that order); missing ones don't change.
+   * All in one transaction. Null if the product doesn't exist; ConflictError if the slug is taken.
    */
   update(
     id: string,
     changes: Partial<ProductContent>,
     options?: Partial<ProductOptions>,
   ): Promise<Product | null>;
-  /** Borra el producto y sus fotos (registros); devuelve lo borrado para limpiar archivos. */
+  /** Deletes the product and its photos (records); returns what was deleted to clean up files. */
   delete(id: string): Promise<Product | null>;
   reorder(orderedIds: string[]): Promise<Product[]>;
 
-  /** Agrega la foto al final de la galería del producto. */
+  /** Appends the photo at the end of the product's gallery. */
   addImage(productId: string, key: string): Promise<Product | null>;
-  /** Devuelve la foto quitada (para borrar su archivo) o null si no existe. */
+  /** Returns the removed photo (to delete its file) or null if it doesn't exist. */
   removeImage(productId: string, imageId: string): Promise<ProductImage | null>;
   reorderImages(productId: string, orderedImageIds: string[]): Promise<Product | null>;
 }

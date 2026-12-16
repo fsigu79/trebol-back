@@ -1,6 +1,6 @@
 type PgLikeError = { code?: string; constraint?: string; table?: string; cause?: unknown };
 
-/** Drizzle envuelve el error del driver: recorre la cadena de `cause` buscando el código de PostgreSQL. */
+/** Drizzle wraps the driver error: walks the `cause` chain looking for the PostgreSQL code. */
 function findPgError(error: unknown, code: string): PgLikeError | undefined {
   for (
     let e = error as PgLikeError | undefined;
@@ -12,7 +12,7 @@ function findPgError(error: unknown, code: string): PgLikeError | undefined {
   return undefined;
 }
 
-/** 23505: violación de UNIQUE. Devuelve el nombre de la restricción, o undefined. */
+/** 23505: UNIQUE violation. Returns the constraint name, or undefined. */
 export function uniqueViolation(
   error: unknown,
 ): { constraint?: string } | undefined {
@@ -21,9 +21,9 @@ export function uniqueViolation(
 }
 
 /**
- * 23503: violación de clave foránea (p. ej. un rol que no existe). `table` es la tabla de la fila
- * que se escribía: más estable que el nombre de la restricción, que Drizzle acorta con un hash
- * cuando pasa de 63 caracteres.
+ * 23503: foreign key violation (e.g. a role that doesn't exist). `table` is the table of the row
+ * being written: more stable than the constraint name, which Drizzle shortens with a hash
+ * when it exceeds 63 characters.
  */
 export function foreignKeyViolation(
   error: unknown,

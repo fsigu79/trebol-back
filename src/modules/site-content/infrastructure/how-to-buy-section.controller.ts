@@ -39,8 +39,8 @@ import {
   type HowToBuySectionBody,
 } from './site-content.schemas.js';
 
-/** "How to buy" del home: GET público (trebol-web y admin); editar exige site-content.update. */
-@ApiTags('Sitio web · Home')
+/** Home "How to buy": public GET (trebol-web and admin); editing requires site-content.update. */
+@ApiTags('Website · Home')
 @Controller('site/home/how-to-buy')
 export class HowToBuySectionController {
   constructor(
@@ -50,14 +50,14 @@ export class HowToBuySectionController {
     private readonly removeImage: RemoveHowToBuyImageUseCase,
   ) {}
 
-  @ApiOperation({ summary: 'Título, texto, botón, imagen y caminos para comprar (público)' })
+  @ApiOperation({ summary: 'Title, text, button, image and paths to buy (public)' })
   @Public()
   @Get()
   get() {
     return this.getSection.execute();
   }
 
-  @ApiOperation({ summary: 'Edita título, texto, botón y los caminos (1 a 4)' })
+  @ApiOperation({ summary: 'Edits title, text, button and the paths (1 to 4)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Put()
@@ -65,7 +65,7 @@ export class HowToBuySectionController {
     return this.updateSection.execute(body);
   }
 
-  @ApiOperation({ summary: 'Sube la imagen de la sección (JPEG, PNG, WebP o AVIF, máx. 5 MB)' })
+  @ApiOperation({ summary: 'Uploads the section image (JPEG, PNG, WebP or AVIF, max. 5 MB)' })
   @ApiCookieAuth()
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -78,23 +78,23 @@ export class HowToBuySectionController {
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Post('image')
   @HttpCode(200)
-  // Los guards corren antes que el interceptor: sin permiso no se escribe ningún archivo.
+  // Guards run before the interceptor: without permission no file is written.
   @UseInterceptors(
     FileInterceptor('image', {
       storage: uploadToDisk({
         disk: MEDIA_DISK,
-        contentTypes: IMAGE_CONTENT_TYPES, // tipo detectado por los bytes; otro => 415
+        contentTypes: IMAGE_CONTENT_TYPES, // type detected from the bytes; any other => 415
         key: (file) => `site/home/how-to-buy/${randomUUID()}${file.extension}`,
       }),
-      limits: { fileSize: MAX_HERO_IMAGE_BYTES, files: 1 }, // más grande => 413
+      limits: { fileSize: MAX_HERO_IMAGE_BYTES, files: 1 }, // larger => 413
     }),
   )
   uploadImage(@UploadedFile() file: StoredUpload | undefined) {
-    if (!file) throw new BadRequestException('Falta el archivo en el campo "image"');
+    if (!file) throw new BadRequestException('Missing file in the "image" field');
     return this.setImage.execute(file.key);
   }
 
-  @ApiOperation({ summary: 'Quita la imagen (el sitio vuelve a la suya por defecto)' })
+  @ApiOperation({ summary: 'Removes the image (the site goes back to its default)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Delete('image')

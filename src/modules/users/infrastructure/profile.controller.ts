@@ -14,8 +14,8 @@ import {
   type UpdateProfile,
 } from './users.schemas.js';
 
-/** Mi perfil: cualquier usuario autenticado, siempre sobre su propio registro. */
-@ApiTags('Mi perfil')
+/** My profile: any authenticated user, always on their own record. */
+@ApiTags('My profile')
 @ApiCookieAuth()
 @Can.Anyone()
 @Controller('profile')

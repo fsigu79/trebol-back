@@ -10,8 +10,8 @@ import { PermissionPolicy } from './infrastructure/permission.policy.js';
 import { SessionAuthProvider } from './infrastructure/session-auth.provider.js';
 
 /**
- * Login y logout con cookie de sesión; el proveedor que carga el usuario en cada petición,
- * el almacén de sesiones y la política de permisos que usa @RequirePermission().
+ * Login and logout with a session cookie; the provider that loads the user on each request,
+ * the session store and the permission policy used by @RequirePermission().
  */
 @Module({
   imports: [SecurityModule],

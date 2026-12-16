@@ -3,13 +3,13 @@ import type {
   CertificationsSection,
 } from './certifications-section.js';
 
-/** Puerto de persistencia de la sección de certificaciones. */
+/** Persistence port for the certifications section. */
 export interface CertificationsSectionRepository {
-  /** null si nunca se editó. */
+  /** null if it was never edited. */
   find(): Promise<CertificationsSection | null>;
-  /** Guarda el contenido y conserva la imagen actual. */
+  /** Saves the content and keeps the current image. */
   saveContent(content: CertificationsContent): Promise<CertificationsSection>;
-  /** Cambia la imagen (null = quitarla) y conserva el contenido; si nunca se editó, parte del por defecto. */
+  /** Changes the image (null = remove it) and keeps the content; if never edited, starts from the default. */
   saveImage(imageKey: string | null): Promise<CertificationsSection>;
 }
 

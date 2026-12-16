@@ -13,7 +13,7 @@ import {
 } from './quote-request-text.js';
 
 describe('formatQuoteReference', () => {
-  it('TR- y el número con ceros hasta 5 dígitos; desde 100000, todos los dígitos', () => {
+  it('TR- and the number zero-padded to 5 digits; from 100000, all digits', () => {
     expect(formatQuoteReference(1)).toBe('TR-00001');
     expect(formatQuoteReference(4)).toBe('TR-00004');
     expect(formatQuoteReference(99999)).toBe('TR-99999');
@@ -22,8 +22,8 @@ describe('formatQuoteReference', () => {
   });
 });
 
-describe('países', () => {
-  it('acepta los del selector del sitio (incluido XK) y rechaza códigos inventados', () => {
+describe('countries', () => {
+  it('accepts the site selector ones (including XK) and rejects made-up codes', () => {
     expect(COUNTRY_CODES).toHaveLength(243);
     expect(new Set(COUNTRY_CODES).size).toBe(243);
     for (const code of ['US', 'EC', 'XK', 'ZW']) expect(isCountryCode(code)).toBe(true);
@@ -31,12 +31,12 @@ describe('países', () => {
   });
 });
 
-describe('reglas de texto', () => {
-  it('cleanText normaliza a NFC y recorta', () => {
+describe('text rules', () => {
+  it('cleanText normalizes to NFC and trims', () => {
     expect(cleanText('  José ')).toBe('José');
   });
 
-  it('nombres: letras con tildes, espacios, apóstrofos, puntos y guiones; nada más', () => {
+  it('names: letters with accents, spaces, apostrophes, periods and hyphens; nothing else', () => {
     for (const ok of ["José María O'Neil-Peña", 'Zoë', 'J. R.', 'D’Angelo', '李小龙']) {
       expect(PERSON_NAME_PATTERN.test(ok), ok).toBe(true);
     }
@@ -45,7 +45,7 @@ describe('reglas de texto', () => {
     }
   });
 
-  it('caracteres prohibidos por grupo de campos', () => {
+  it('forbidden characters by field group', () => {
     expect(hasForbiddenChars('Ja\u0000ne', STRICT_FORBIDDEN)).toBe(true);
     expect(hasForbiddenChars('Ja\u009Fne', STRICT_FORBIDDEN)).toBe(true);
     expect(hasForbiddenChars('Ja\u202Ene', STRICT_FORBIDDEN)).toBe(true);
@@ -53,9 +53,9 @@ describe('reglas de texto', () => {
     expect(hasForbiddenChars('Ja\u200Bne', STRICT_FORBIDDEN)).toBe(true);
     expect(hasForbiddenChars('Ja\uFEFFne', STRICT_FORBIDDEN)).toBe(true);
     expect(hasForbiddenChars('José', STRICT_FORBIDDEN)).toBe(false);
-    // País y teléfono: controles y bidi.
+    // Country and phone: controls and bidi.
     expect(hasForbiddenChars('U\u0001S', CODE_FORBIDDEN)).toBe(true);
-    // Mensaje: \n, \r y \t sí; NUL, otros C0/C1 y bidi no; ancho cero sí (emojis compuestos).
+    // Message: \n, \r and \t yes; NUL, other C0/C1 and bidi no; zero width yes (compound emojis).
     expect(hasForbiddenChars('a\r\n\tb', MESSAGE_FORBIDDEN)).toBe(false);
     expect(hasForbiddenChars('a\u0000b', MESSAGE_FORBIDDEN)).toBe(true);
     expect(hasForbiddenChars('a\u000Bb', MESSAGE_FORBIDDEN)).toBe(true);
@@ -64,13 +64,13 @@ describe('reglas de texto', () => {
     expect(hasForbiddenChars('👨\u200D👩', MESSAGE_FORBIDDEN)).toBe(false);
   });
 
-  it('enlaces en empresa', () => {
+  it('links in company', () => {
     expect(URL_PATTERN.test('see HTTPS://x.com')).toBe(true);
     expect(URL_PATTERN.test('WWW.x.com')).toBe(true);
     expect(URL_PATTERN.test('Bloom & Co')).toBe(false);
   });
 
-  it('email: sin espacios, una sola @ y parte local de hasta 64', () => {
+  it('email: no spaces, a single @ and a local part of up to 64', () => {
     expect(emailShapeIsValid('jane@bloom.co')).toBe(true);
     expect(emailShapeIsValid(`${'a'.repeat(64)}@bloom.co`)).toBe(true);
     expect(emailShapeIsValid(`${'a'.repeat(65)}@bloom.co`)).toBe(false);

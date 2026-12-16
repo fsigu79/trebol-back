@@ -5,7 +5,7 @@ import {
 } from '../domain/how-to-buy-section.js';
 import type { HowToBuySectionRepository } from '../domain/how-to-buy-section.repository.js';
 
-/** Para pruebas (unitarias y e2e): mismo contrato que el repositorio Drizzle. */
+/** For tests (unit and e2e): same contract as the Drizzle repository. */
 export class InMemoryHowToBuySectionRepository implements HowToBuySectionRepository {
   stored: HowToBuySection | null = null;
 

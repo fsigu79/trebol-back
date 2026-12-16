@@ -9,7 +9,7 @@ import type {
   QuotedProductReference,
 } from '../domain/product-catalog.port.js';
 
-/** Adaptador del puerto ProductCatalog: usa los casos de uso que exporta ProductsModule. */
+/** ProductCatalog port adapter: uses the use cases exported by ProductsModule. */
 @Injectable()
 export class ProductsCatalogAdapter implements ProductCatalog {
   constructor(

@@ -21,21 +21,21 @@ import {
 } from '../domain/product-line.repository.js';
 import { assertIsPermutation } from '../domain/safe-href.js';
 
-/** Lo que reciben trebol-web y el admin: la tarjeta con la URL pública de su imagen. */
+/** What trebol-web and the admin receive: the card with the public URL of its image. */
 export interface ProductLineView extends ProductLineContent {
   id: string;
   position: number;
-  /** null = sin imagen propia. */
+  /** null = no custom image. */
   imageUrl: string | null;
   updatedAt: Date;
 }
 
-/** Lo público: la sección completa, solo con las tarjetas activas. */
+/** The public view: the whole section, with only the active cards. */
 export interface ProductLinesSectionView extends ProductLinesHeader {
   lines: ProductLineView[];
 }
 
-const notFound = () => new NotFoundError('La línea no existe o ya fue borrada');
+const notFound = () => new NotFoundError('The product line does not exist or was already deleted');
 
 abstract class ProductLineUseCase {
   constructor(
@@ -68,7 +68,7 @@ abstract class ProductLineUseCase {
   }
 }
 
-/** Público (trebol-web): título, descripción y las tarjetas activas en orden. */
+/** Public (trebol-web): title, description and the active cards in order. */
 @Injectable()
 export class GetPublishedProductLinesUseCase extends ProductLineUseCase {
   constructor(
@@ -156,7 +156,7 @@ export class DeleteProductLineUseCase extends ProductLineUseCase {
 
 @Injectable()
 export class SetProductLineImageUseCase extends ProductLineUseCase {
-  /** `imageKey`: el archivo que el adaptador HTTP acaba de guardar. */
+  /** `imageKey`: the file the HTTP adapter just saved. */
   async execute(id: string, imageKey: string): Promise<ProductLineView> {
     let saved: ProductLine | null;
     let previousKey: string | null;
@@ -165,7 +165,7 @@ export class SetProductLineImageUseCase extends ProductLineUseCase {
       saved = await this.lines.update(id, { imageKey });
       if (!saved) throw notFound();
     } catch (error) {
-      await this.deleteQuietly(imageKey); // no dejar el archivo nuevo huérfano
+      await this.deleteQuietly(imageKey); // don't leave the new file orphaned
       throw error;
     }
     if (previousKey !== imageKey) await this.deleteQuietly(previousKey);

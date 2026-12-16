@@ -46,19 +46,19 @@ export interface BoxTypeView {
   updatedAt: Date;
 }
 
-/** Lo que distingue a cada catálogo. */
+/** What sets each catalog apart. */
 interface OptionRules<T extends ProductOption, I, V> {
   normalize: (input: I) => I;
-  /** Texto por el que se ordena la lista. */
+  /** Text the list is sorted by. */
   sortKey: (option: T) => string;
-  /** Orden "natural" de números dentro del texto ("40 CM" < "100 CM"). */
+  /** "Natural" order of numbers within the text ("40 CM" < "100 CM"). */
   numericSort: boolean;
   toView: (option: T) => V;
   notFound: () => NotFoundError;
   inUse: (count: number) => ConflictError;
 }
 
-/** Listar, crear, editar, activar y borrar: igual para los tres catálogos. */
+/** List, create, edit, activate and delete: the same for all three catalogs. */
 abstract class ProductOptionUseCases<T extends ProductOption, I, V> {
   protected abstract readonly rules: OptionRules<T, I, V>;
 
@@ -88,12 +88,12 @@ abstract class ProductOptionUseCases<T extends ProductOption, I, V> {
     return this.rules.toView(saved);
   }
 
-  /** No se borra mientras algún producto la use: primero hay que quitársela. */
+  /** Not deleted while any product uses it: it has to be unassigned first. */
   async remove(id: string): Promise<void> {
     const option = await this.repo.findById(id);
     if (!option) throw this.rules.notFound();
     if (option.productCount > 0) throw this.rules.inUse(option.productCount);
-    // Si alguien la asignó justo ahora, el repositorio también lo rechaza (clave foránea).
+    // If someone assigned it just now, the repository rejects it too (foreign key).
     if (!(await this.repo.delete(id))) throw this.rules.notFound();
   }
 }
@@ -111,7 +111,7 @@ export class ColorUseCases extends ProductOptionUseCases<Color, ColorInput, Colo
     sortKey: (c) => c.name,
     numericSort: false,
     toView: (c) => ({ id: c.id, name: c.name, hex: c.hex, ...base(c) }),
-    notFound: () => new NotFoundError('El color no existe o ya fue borrado'),
+    notFound: () => new NotFoundError('The color does not exist or was already deleted'),
     inUse: colorInUse,
   };
 
@@ -131,7 +131,7 @@ export class StemLengthUseCases extends ProductOptionUseCases<
     sortKey: (s) => s.label,
     numericSort: true,
     toView: (s) => ({ id: s.id, label: s.label, detail: s.detail, ...base(s) }),
-    notFound: () => new NotFoundError('El largo de tallo no existe o ya fue borrado'),
+    notFound: () => new NotFoundError('The stem length does not exist or was already deleted'),
     inUse: stemLengthInUse,
   };
 
@@ -147,7 +147,7 @@ export class BoxTypeUseCases extends ProductOptionUseCases<BoxType, BoxTypeInput
     sortKey: (b) => b.name,
     numericSort: false,
     toView: (b) => ({ id: b.id, name: b.name, detail: b.detail, ...base(b) }),
-    notFound: () => new NotFoundError('El tipo de caja no existe o ya fue borrado'),
+    notFound: () => new NotFoundError('The box type does not exist or was already deleted'),
     inUse: boxTypeInUse,
   };
 

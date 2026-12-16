@@ -21,13 +21,13 @@ import {
   type StemLengthBody,
 } from './product-options.schemas.js';
 
-/** Colores en que se ofrecen los productos (admin). */
-@ApiTags('Opciones de producto')
+/** Colors products are offered in (admin). */
+@ApiTags('Product options')
 @Controller('colors')
 export class ColorsController {
   constructor(private readonly colors: ColorUseCases) {}
 
-  @ApiOperation({ summary: 'Todos los colores, por nombre, con cuántos productos usan cada uno' })
+  @ApiOperation({ summary: 'All colors, by name, with how many products use each one' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_READ)
   @Get()
@@ -35,7 +35,7 @@ export class ColorsController {
     return this.colors.list();
   }
 
-  @ApiOperation({ summary: 'Crea un color (el nombre no se puede repetir)' })
+  @ApiOperation({ summary: 'Creates a color (the name must be unique)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_CREATE)
   @Post()
@@ -43,7 +43,7 @@ export class ColorsController {
     return this.colors.create(body);
   }
 
-  @ApiOperation({ summary: 'Edita nombre y código de un color' })
+  @ApiOperation({ summary: 'Edits a color\'s name and code' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
   @Put(':id')
@@ -54,7 +54,7 @@ export class ColorsController {
     return this.colors.update(id, body);
   }
 
-  @ApiOperation({ summary: 'Activa o desactiva un color (los productos lo conservan)' })
+  @ApiOperation({ summary: 'Activates or deactivates a color (products keep it)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
   @Patch(':id/active')
@@ -65,7 +65,7 @@ export class ColorsController {
     return this.colors.setActive(id, body.isActive);
   }
 
-  @ApiOperation({ summary: 'Borra un color que ningún producto use (si no, 409)' })
+  @ApiOperation({ summary: 'Deletes a color no product uses (otherwise 409)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_DELETE)
   @Delete(':id')
@@ -75,13 +75,13 @@ export class ColorsController {
   }
 }
 
-/** Largos de tallo (admin). */
-@ApiTags('Opciones de producto')
+/** Stem lengths (admin). */
+@ApiTags('Product options')
 @Controller('stem-lengths')
 export class StemLengthsController {
   constructor(private readonly stemLengths: StemLengthUseCases) {}
 
-  @ApiOperation({ summary: 'Todos los largos, en orden natural ("40 CM" antes que "100 CM")' })
+  @ApiOperation({ summary: 'All stem lengths, in natural order ("40 CM" before "100 CM")' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_READ)
   @Get()
@@ -89,7 +89,7 @@ export class StemLengthsController {
     return this.stemLengths.list();
   }
 
-  @ApiOperation({ summary: 'Crea un largo de tallo (la medida no se puede repetir)' })
+  @ApiOperation({ summary: 'Creates a stem length (the length must be unique)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_CREATE)
   @Post()
@@ -97,7 +97,7 @@ export class StemLengthsController {
     return this.stemLengths.create(body);
   }
 
-  @ApiOperation({ summary: 'Edita medida y detalle de un largo de tallo' })
+  @ApiOperation({ summary: 'Edits a stem length\'s length and detail' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
   @Put(':id')
@@ -108,7 +108,7 @@ export class StemLengthsController {
     return this.stemLengths.update(id, body);
   }
 
-  @ApiOperation({ summary: 'Activa o desactiva un largo de tallo (los productos lo conservan)' })
+  @ApiOperation({ summary: 'Activates or deactivates a stem length (products keep it)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
   @Patch(':id/active')
@@ -119,7 +119,7 @@ export class StemLengthsController {
     return this.stemLengths.setActive(id, body.isActive);
   }
 
-  @ApiOperation({ summary: 'Borra un largo de tallo que ningún producto use (si no, 409)' })
+  @ApiOperation({ summary: 'Deletes a stem length no product uses (otherwise 409)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_DELETE)
   @Delete(':id')
@@ -129,13 +129,13 @@ export class StemLengthsController {
   }
 }
 
-/** Tipos de caja (admin). */
-@ApiTags('Opciones de producto')
+/** Box types (admin). */
+@ApiTags('Product options')
 @Controller('box-types')
 export class BoxTypesController {
   constructor(private readonly boxTypes: BoxTypeUseCases) {}
 
-  @ApiOperation({ summary: 'Todos los tipos de caja, por nombre, con cuántos productos usan cada uno' })
+  @ApiOperation({ summary: 'All box types, by name, with how many products use each one' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_READ)
   @Get()
@@ -143,7 +143,7 @@ export class BoxTypesController {
     return this.boxTypes.list();
   }
 
-  @ApiOperation({ summary: 'Crea un tipo de caja (el nombre no se puede repetir)' })
+  @ApiOperation({ summary: 'Creates a box type (the name must be unique)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_CREATE)
   @Post()
@@ -151,7 +151,7 @@ export class BoxTypesController {
     return this.boxTypes.create(body);
   }
 
-  @ApiOperation({ summary: 'Edita nombre y detalle de un tipo de caja' })
+  @ApiOperation({ summary: 'Edits a box type\'s name and detail' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
   @Put(':id')
@@ -162,7 +162,7 @@ export class BoxTypesController {
     return this.boxTypes.update(id, body);
   }
 
-  @ApiOperation({ summary: 'Activa o desactiva un tipo de caja (los productos lo conservan)' })
+  @ApiOperation({ summary: 'Activates or deactivates a box type (products keep it)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
   @Patch(':id/active')
@@ -173,7 +173,7 @@ export class BoxTypesController {
     return this.boxTypes.setActive(id, body.isActive);
   }
 
-  @ApiOperation({ summary: 'Borra un tipo de caja que ningún producto use (si no, 409)' })
+  @ApiOperation({ summary: 'Deletes a box type no product uses (otherwise 409)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_DELETE)
   @Delete(':id')

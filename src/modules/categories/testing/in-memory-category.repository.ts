@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { categoryInUse, duplicateCategory, type Category } from '../domain/category.js';
 import type { CategoryRepository } from '../domain/category.repository.js';
 
-/** Para pruebas: mismo contrato que el repositorio Drizzle. `usage` simula los productos que la usan. */
+/** For tests: same contract as the Drizzle repository. `usage` simulates the products that use it. */
 export class InMemoryCategoryRepository implements CategoryRepository {
   readonly categories = new Map<string, Omit<Category, 'productCount'>>();
   readonly usage = new Map<string, number>();

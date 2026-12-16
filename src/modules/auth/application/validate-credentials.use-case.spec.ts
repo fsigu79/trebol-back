@@ -15,7 +15,7 @@ function setup(
     updatePasswordHash: vi.fn(),
   } satisfies AuthUserRepository;
   const hasher = {
-    hash: vi.fn().mockResolvedValue('nuevo-hash'),
+    hash: vi.fn().mockResolvedValue('new-hash'),
     verify: vi.fn().mockResolvedValue(valid),
     needsRehash: vi.fn().mockReturnValue(false),
   } satisfies PasswordHasherPort;
@@ -29,10 +29,10 @@ function setup(
 describe('ValidateCredentialsUseCase', () => {
   const active = { userId: 'u1', passwordHash: 'hash', isActive: true };
 
-  it('devuelve el id con credenciales correctas, normaliza el email y registra el login', async () => {
+  it('returns the id with valid credentials, normalizes the email and records the login', async () => {
     const { useCase, users } = setup(active, true);
     await expect(
-      useCase.execute('  Admin@Trebol.LOCAL ', 'secreto'),
+      useCase.execute('  Admin@Trebol.LOCAL ', 'secret'),
     ).resolves.toBe('u1');
     expect(users.findCredentialsByEmail).toHaveBeenCalledWith(
       'admin@trebol.local',
@@ -40,15 +40,15 @@ describe('ValidateCredentialsUseCase', () => {
     expect(users.recordLogin).toHaveBeenCalledWith('u1');
   });
 
-  it('verifica un hash aunque el email no exista (mismo tiempo de respuesta)', async () => {
+  it('verifies a hash even if the email does not exist (same response time)', async () => {
     const { useCase, hasher } = setup(null, false);
-    await expect(useCase.execute('nadie@x.com', 'secreto')).resolves.toBeNull();
-    expect(hasher.verify).toHaveBeenCalledWith('secreto', undefined);
+    await expect(useCase.execute('nobody@x.com', 'secret')).resolves.toBeNull();
+    expect(hasher.verify).toHaveBeenCalledWith('secret', undefined);
   });
 
-  it('rechaza contraseña incorrecta y usuario inactivo', async () => {
+  it('rejects a wrong password and an inactive user', async () => {
     await expect(
-      setup(active, false).useCase.execute('a@b.com', 'mal'),
+      setup(active, false).useCase.execute('a@b.com', 'wrong'),
     ).resolves.toBeNull();
     await expect(
       setup({ ...active, isActive: false }, true).useCase.execute(

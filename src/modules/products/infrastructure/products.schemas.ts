@@ -12,116 +12,116 @@ import {
   SLUG_PATTERN,
 } from '../domain/product.js';
 
-/** Máximo de elementos por lista de opciones (protege de cuerpos desmedidos). */
+/** Max items per option list (guards against oversized bodies). */
 const MAX_OPTIONS = 200;
 
 const uniqueIds = (message: string) =>
   z
     .array(z.uuid(message))
     .max(MAX_OPTIONS)
-    .refine((ids) => new Set(ids).size === ids.length, 'La lista tiene ids repetidos');
+    .refine((ids) => new Set(ids).size === ids.length, 'The list has duplicate ids');
 
 const boxSchema = z.strictObject({
-  boxTypeId: z.uuid('Id de tipo de caja inválido'),
+  boxTypeId: z.uuid('Invalid box type id'),
   stemsPerBox: z.number().int().min(1).max(MAX_STEMS_PER_BOX),
 });
 
-/** Se recorta y pasa a minúsculas antes de validar el formato. */
+/** Trimmed and lowercased before validating the format. */
 const slugSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .min(1, 'El slug es obligatorio')
-  .max(MAX_PRODUCT_SLUG, `El slug admite hasta ${MAX_PRODUCT_SLUG} caracteres`)
-  .regex(SLUG_PATTERN, 'El slug solo admite minúsculas, números y guiones entre palabras (p. ej. freedom-rose)');
+  .min(1, 'Slug is required')
+  .max(MAX_PRODUCT_SLUG, `Slug allows up to ${MAX_PRODUCT_SLUG} characters`)
+  .regex(SLUG_PATTERN, 'The slug only allows lowercase letters, numbers and hyphens between words (e.g. freedom-rose)');
 
 const specSchema = z.strictObject({
   label: z
     .string()
     .trim()
-    .min(1, 'Cada fila de la ficha necesita un nombre')
-    .max(MAX_SPEC_LABEL, `El nombre de la fila admite hasta ${MAX_SPEC_LABEL} caracteres`),
+    .min(1, 'Each specifications row needs a name')
+    .max(MAX_SPEC_LABEL, `Row name allows up to ${MAX_SPEC_LABEL} characters`),
   value: z
     .string()
     .trim()
-    .min(1, 'Cada fila de la ficha necesita un valor')
-    .max(MAX_SPEC_VALUE, `El valor de la fila admite hasta ${MAX_SPEC_VALUE} caracteres`),
+    .min(1, 'Each specifications row needs a value')
+    .max(MAX_SPEC_VALUE, `Row value allows up to ${MAX_SPEC_VALUE} characters`),
 });
 
-/** POST y PUT de un producto. */
+/** POST and PUT of a product. */
 export const productSchema = z.strictObject({
-  name: z.string().trim().min(1, 'El nombre es obligatorio').max(MAX_PRODUCT_NAME),
+  name: z.string().trim().min(1, 'Name is required').max(MAX_PRODUCT_NAME),
   isActive: z.boolean().default(false),
-  /** Sale en "Best Sellers" del sitio (si además está activo). */
+  /** Shown in the site's "Best Sellers" (if it's also active). */
   isBestSeller: z.boolean().default(false),
-  /** null o ausente: sin categoría. */
-  categoryId: z.uuid('Id de categoría inválido').nullable().default(null),
+  /** null or missing: no category. */
+  categoryId: z.uuid('Invalid category id').nullable().default(null),
   /**
-   * Opciones del producto, en orden. Ausentes: [] al crear; al editar, se conservan las actuales.
-   * Presentes: reemplazan la lista completa.
+   * Product options, in order. Missing: [] on create; on edit, the current ones are kept.
+   * Present: they replace the whole list.
    */
-  colorIds: uniqueIds('Id de color inválido').optional(),
-  stemLengthIds: uniqueIds('Id de largo de tallo inválido').optional(),
-  /** El mismo tipo de caja puede repetirse con distinta cantidad de tallos, no con la misma. */
+  colorIds: uniqueIds('Invalid color id').optional(),
+  stemLengthIds: uniqueIds('Invalid stem length id').optional(),
+  /** The same box type may repeat with a different stem count, not with the same one. */
   boxes: z
     .array(boxSchema)
     .max(MAX_OPTIONS)
     .refine(
       (boxes) => new Set(boxes.map((b) => `${b.boxTypeId}:${b.stemsPerBox}`)).size === boxes.length,
-      'Una caja está repetida con la misma cantidad de tallos',
+      'A box appears more than once with the same stem count',
     )
     .optional(),
-  /** URL pública. Ausente: al crear se genera del nombre (base, base-2…); al editar se conserva. */
+  /** Public URL. Missing: generated from the name on create (base, base-2…); kept on edit. */
   slug: slugSchema.optional(),
-  /** null o '' lo vacían. Ausente: null al crear; al editar se conserva. */
+  /** null or '' clear it. Missing: null on create; kept on edit. */
   subtitle: z
     .string()
     .trim()
-    .max(MAX_PRODUCT_SUBTITLE, `El subtítulo admite hasta ${MAX_PRODUCT_SUBTITLE} caracteres`)
+    .max(MAX_PRODUCT_SUBTITLE, `Subtitle allows up to ${MAX_PRODUCT_SUBTITLE} characters`)
     .nullable()
     .optional(),
-  /** Texto plano; párrafos separados por una línea en blanco. Igual que `subtitle` si falta. */
+  /** Plain text; paragraphs separated by a blank line. Same as `subtitle` if missing. */
   description: z
     .string()
     .trim()
-    .max(MAX_PRODUCT_DESCRIPTION, `La descripción admite hasta ${MAX_PRODUCT_DESCRIPTION} caracteres`)
+    .max(MAX_PRODUCT_DESCRIPTION, `Description allows up to ${MAX_PRODUCT_DESCRIPTION} characters`)
     .nullable()
     .optional(),
-  /** Ficha técnica en orden. Ausente: [] al crear; al editar se conserva. */
+  /** Specifications in order. Missing: [] on create; kept on edit. */
   specs: z
     .array(specSchema)
-    .max(MAX_PRODUCT_SPECS, `La ficha técnica admite hasta ${MAX_PRODUCT_SPECS} filas`)
+    .max(MAX_PRODUCT_SPECS, `Specifications allow up to ${MAX_PRODUCT_SPECS} rows`)
     .optional(),
 });
 export type ProductBody = z.infer<typeof productSchema>;
 
-/** PUT /products/order: los ids de todos los productos en el orden deseado. */
+/** PUT /products/order: the ids of every product in the desired order. */
 export const reorderProductsSchema = z.strictObject({
   ids: z.array(z.uuid()).min(1).max(1000),
 });
 export type ReorderProductsBody = z.infer<typeof reorderProductsSchema>;
 
-/** PUT /products/:id/images/order: los ids de todas sus fotos; la primera queda como principal. */
+/** PUT /products/:id/images/order: the ids of all its photos; the first one becomes the main photo. */
 export const reorderProductImagesSchema = z.strictObject({
   ids: z.array(z.uuid()).min(1).max(MAX_PRODUCT_IMAGES),
 });
 export type ReorderProductImagesBody = z.infer<typeof reorderProductImagesSchema>;
 
-export const productIdSchema = z.uuid('Id de producto inválido');
+export const productIdSchema = z.uuid('Invalid product id');
 
 /**
- * GET /products/slug-availability: un formato inválido no es 400, se responde `valid: false`
- * (el admin lo valida mientras se escribe). Solo se limita el largo.
+ * GET /products/slug-availability: an invalid format is not a 400, it answers `valid: false`
+ * (the admin validates it while typing). Only the length is limited.
  */
 export const slugAvailabilityQuerySchema = z.object({
-  slug: z.string('Falta el slug a verificar').max(500),
-  excludeId: z.uuid('Id de producto inválido').optional(),
+  slug: z.string('Missing slug to check').max(500),
+  excludeId: z.uuid('Invalid product id').optional(),
 });
 export type SlugAvailabilityQuery = z.infer<typeof slugAvailabilityQuerySchema>;
 
-/** GET /products/catalog/:slug: cualquier texto razonable; si no existe o no es válido, 404. */
+/** GET /products/catalog/:slug: any reasonable text; if it doesn't exist or isn't valid, 404. */
 export const catalogSlugSchema = z.string().max(500);
-export const imageIdSchema = z.uuid('Id de foto inválido');
+export const imageIdSchema = z.uuid('Invalid photo id');
 
-/** Tamaño máximo de cada foto. */
+/** Max size of each photo. */
 export const MAX_PRODUCT_IMAGE_BYTES = 5 * 1024 * 1024;

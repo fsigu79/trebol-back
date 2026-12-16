@@ -3,7 +3,7 @@ import type { PermissionCode } from '../../permissions/domain/permission-catalog
 import { PermissionPolicy } from './permission.policy.js';
 
 /**
- * Exige un permiso del catálogo para entrar a la ruta: 401 sin sesión, 403 sin el permiso.
+ * Requires a catalog permission to access the route: 401 without a session, 403 without the permission.
  *
  *   @RequirePermission(PERMISSIONS.USERS_CREATE)
  */

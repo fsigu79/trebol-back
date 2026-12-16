@@ -1,6 +1,6 @@
 /**
- * E2E de solicitudes de cotización: la app real (guards, validación, límite de envíos),
- * con repositorios en memoria en lugar de PostgreSQL. El producto publicado se crea por la API.
+ * Quote request E2E: the real app (guards, validation, submission limit),
+ * with in-memory repositories instead of PostgreSQL. The published product is created through the API.
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,10 +16,10 @@ import { InMemoryQuoteRequestRepository } from '../src/modules/quote-requests/te
 const storageRoot = mkdtempSync(join(tmpdir(), 'trebol-e2e-quotes-'));
 Object.assign(process.env, {
   NODE_ENV: 'test',
-  DATABASE_URL: 'postgresql://e2e:e2e@127.0.0.1:1/e2e', // nunca se usa: no hay consultas reales
+  DATABASE_URL: 'postgresql://e2e:e2e@127.0.0.1:1/e2e', // never used: there are no real queries
   APP_URL: 'http://api.test',
   STORAGE_ROOT: storageRoot,
-  // Límite alto: varios envíos por prueba desde la misma IP. La última prueba lo baja para ver el 429.
+  // High limit: several submissions per test from the same IP. The last test lowers it to see the 429.
   QUOTE_REQUESTS_RATE_LIMIT: '1000',
 });
 
@@ -34,7 +34,7 @@ const { QUOTE_REQUEST_REPOSITORY } = await import(
   '../src/modules/quote-requests/domain/quote-request.repository.js'
 );
 
-/** PNG 1×1 válido. */
+/** Valid 1×1 PNG. */
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
@@ -55,7 +55,7 @@ const USERS: Record<string, AuthUser> = {
   reader: user(2, ['VENTAS'], ['quote-requests.read']),
 };
 
-describe('Solicitudes de cotización (e2e)', () => {
+describe('Quote requests (e2e)', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
   const products = new InMemoryProductRepository();
@@ -100,7 +100,7 @@ describe('Solicitudes de cotización (e2e)', () => {
       token[name] = (await sessions.create(u.id)).cookie.split(';')[0];
     }
 
-    // Un producto publicado (activo y con foto) y otro en borrador, creados por la API del admin.
+    // One published product (active and with a photo) and one draft, created through the admin API.
     const created = await http.post('/api/products').set(auth('admin')).send({ name: 'Freedom Rose' }).expect(201);
     productId = created.body.id;
     await http.post(`/api/products/${productId}/images`).set(auth('admin')).attach('image', PNG, 'a.png').expect(200);
@@ -113,18 +113,18 @@ describe('Solicitudes de cotización (e2e)', () => {
     rmSync(storageRoot, { recursive: true, force: true });
   });
 
-  it('POST valida el cuerpo: 400 sin guardar', async () => {
+  it('POST validates the body: 400 without storing', async () => {
     const bad = [
       body({ firstName: '   ' }),
-      body({ email: 'no-es-email' }),
+      body({ email: 'not-an-email' }),
       body({ country: 'us' }),
       body({ phone: '3055550123' }),
       body({ importsFromEcuador: undefined }),
       body({ productIds: [] }),
-      body({ productIds: undefined }), // 'quote' (por defecto) sigue exigiendo productos
+      body({ productIds: undefined }), // 'quote' (default) still requires products
       body({ type: 'quote', productIds: [] }),
-      body({ type: 'otro' }),
-      body({ type: 'contact' }), // contacto con productos
+      body({ type: 'other' }),
+      body({ type: 'contact' }), // contact with products
       body({ productIds: ['x'] }),
       body({ message: 'x'.repeat(2001) }),
       body({ extra: 1 }),
@@ -133,7 +133,7 @@ describe('Solicitudes de cotización (e2e)', () => {
     expect(quotes.quotes.size).toBe(0);
   });
 
-  it('POST rechaza texto peligroso con un mensaje por campo (400, sin guardar)', async () => {
+  it('POST rejects dangerous text with one message per field (400, without storing)', async () => {
     const cases: [Record<string, unknown>, string][] = [
       [{ firstName: 'Ja\u0007ne' }, 'firstName: First name contains invalid characters.'],
       [{ lastName: 'Doe\u0085' }, 'lastName: Last name contains invalid characters.'],
@@ -169,12 +169,12 @@ describe('Solicitudes de cotización (e2e)', () => {
     expect(quotes.quotes.size).toBe(0);
   });
 
-  it('POST acepta nombres con tildes y apóstrofos, normaliza a NFC y deja \\n y \\t en el mensaje', async () => {
+  it('POST accepts names with accents and apostrophes, normalizes to NFC and keeps \\n and \\t in the message', async () => {
     const res = await http
       .post('/api/quote-requests')
       .send(
         body({
-          firstName: ' Jose\u0301 Mari\u0301a ', // tildes combinadas (NFD) → NFC
+          firstName: ' Jose\u0301 Mari\u0301a ', // combining accents (NFD) → NFC
           lastName: "O'Neil-Peña",
           company: 'Flores S.A.',
           country: 'XK',
@@ -189,15 +189,15 @@ describe('Solicitudes de cotización (e2e)', () => {
       country: 'XK',
       message: 'Line 1\r\n\tLine 2',
     });
-    quotes.quotes.delete(res.body.id); // no alterar las pruebas siguientes
+    quotes.quotes.delete(res.body.id); // don't affect the following tests
   });
 
-  it('POST con un cuerpo de más de 100 kB: 413 sin guardar', async () => {
+  it('POST with a body over 100 kB: 413 without storing', async () => {
     await http.post('/api/quote-requests').send(body({ message: 'x'.repeat(110_000) })).expect(413);
     expect(quotes.quotes.size).toBe(0);
   });
 
-  it('POST 422 con los productos que ya no están disponibles', async () => {
+  it('POST 422 with the products that are no longer available', async () => {
     const res = await http
       .post('/api/quote-requests')
       .send(body({ productIds: [productId, UNKNOWN, draftId] }))
@@ -209,7 +209,7 @@ describe('Solicitudes de cotización (e2e)', () => {
     expect(quotes.quotes.size).toBe(0);
   });
 
-  it('honeypot: 201 con la misma forma (id, número y referencia falsos), sin guardar', async () => {
+  it('honeypot: 201 with the same shape (fake id, number and reference), without storing', async () => {
     const res = await http.post('/api/quote-requests').send(body({ website: 'spam' })).expect(201);
     expect(Object.keys(res.body).sort()).toEqual(['createdAt', 'id', 'number', 'reference']);
     expect(res.body.id).toEqual(expect.any(String));
@@ -218,7 +218,7 @@ describe('Solicitudes de cotización (e2e)', () => {
     expect(quotes.quotes.size).toBe(0);
   });
 
-  it('POST público: 201 { id, createdAt, number, reference } con datos limpios y una copia del producto', async () => {
+  it('public POST: 201 { id, createdAt, number, reference } with clean data and a copy of the product', async () => {
     const res = await http.post('/api/quote-requests').send(body({ website: '' })).expect(201);
     expect(Object.keys(res.body).sort()).toEqual(['createdAt', 'id', 'number', 'reference']);
     quoteId = res.body.id;
@@ -230,7 +230,7 @@ describe('Solicitudes de cotización (e2e)', () => {
     ]);
   });
 
-  it('admin: listar y ver exige quote-requests.read', async () => {
+  it('admin: listing and viewing require quote-requests.read', async () => {
     await http.get('/api/quote-requests').expect(401);
     const list = await http.get('/api/quote-requests').set(auth('reader')).expect(200);
     expect(list.body).toMatchObject({
@@ -244,7 +244,7 @@ describe('Solicitudes de cotización (e2e)', () => {
     expect(list.body.items[0]).toMatchObject({ id: quoteId, number, reference, type: 'quote', status: 'new', itemCount: 1, country: 'US' });
     expect(list.body.items[0]).not.toHaveProperty('items');
     await http.get('/api/quote-requests?pageSize=101').set(auth('reader')).expect(400);
-    await http.get('/api/quote-requests?status=otro').set(auth('reader')).expect(400);
+    await http.get('/api/quote-requests?status=other').set(auth('reader')).expect(400);
 
     const detail = await http.get(`/api/quote-requests/${quoteId}`).set(auth('reader')).expect(200);
     expect(detail.body).toMatchObject({ id: quoteId, number, reference, type: 'quote', phone: '+13055550123', importsFromEcuador: true });
@@ -269,11 +269,11 @@ describe('Solicitudes de cotización (e2e)', () => {
     await http.get('/api/quote-requests/no-uuid').set(auth('reader')).expect(400);
   });
 
-  it('POST type contact: 201 sin productos (ausentes o []), sin revisar el catálogo', async () => {
+  it('POST type contact: 201 without products (missing or []), without checking the catalog', async () => {
     const contact = { type: 'contact', message: 'Do you ship to Miami?' };
     const res = await http.post('/api/quote-requests').send(body({ ...contact, productIds: undefined })).expect(201);
     expect(Object.keys(res.body).sort()).toEqual(['createdAt', 'id', 'number', 'reference']);
-    // Misma serie que las cotizaciones: el siguiente número.
+    // Same series as quotes: the next number.
     expect(res.body.number).toBe(quotes.quotes.get(quoteId)!.number + 1);
     const second = await http.post('/api/quote-requests').send(body({ ...contact, productIds: [] })).expect(201);
     expect(quotes.quotes.get(res.body.id)).toMatchObject({
@@ -287,7 +287,7 @@ describe('Solicitudes de cotización (e2e)', () => {
     const detail = await http.get(`/api/quote-requests/${res.body.id}`).set(auth('reader')).expect(200);
     expect(detail.body).toMatchObject({ type: 'contact', itemCount: 0, items: [] });
 
-    // Filtro por tipo: total respeta el filtro; counts y typeCounts son globales.
+    // Type filter: total respects the filter; counts and typeCounts are global.
     const contacts = await http.get('/api/quote-requests?type=contact').set(auth('reader')).expect(200);
     expect(contacts.body).toMatchObject({
       total: 2,
@@ -297,16 +297,16 @@ describe('Solicitudes de cotización (e2e)', () => {
     expect(contacts.body.items.map((q: { type: string }) => q.type)).toEqual(['contact', 'contact']);
     const onlyQuotes = await http.get('/api/quote-requests?type=quote&status=new').set(auth('reader')).expect(200);
     expect(onlyQuotes.body).toMatchObject({ total: 1, items: [{ id: quoteId, type: 'quote' }] });
-    await http.get('/api/quote-requests?type=otro').set(auth('reader')).expect(400);
+    await http.get('/api/quote-requests?type=other').set(auth('reader')).expect(400);
 
-    // Se quitan para no alterar las pruebas siguientes.
+    // Removed so they don't affect the following tests.
     quotes.quotes.delete(res.body.id);
     quotes.quotes.delete(second.body.id);
   });
 
-  it('admin: cambia el estado (quote-requests.update) y filtra por él', async () => {
+  it('admin: changes the status (quote-requests.update) and filters by it', async () => {
     await http.patch(`/api/quote-requests/${quoteId}`).set(auth('reader')).send({ status: 'closed' }).expect(403);
-    await http.patch(`/api/quote-requests/${quoteId}`).set(auth('admin')).send({ status: 'otro' }).expect(400);
+    await http.patch(`/api/quote-requests/${quoteId}`).set(auth('admin')).send({ status: 'other' }).expect(400);
     const res = await http.patch(`/api/quote-requests/${quoteId}`).set(auth('admin')).send({ status: 'in_progress' }).expect(200);
     expect(res.body).toMatchObject({ id: quoteId, status: 'in_progress', items: [expect.any(Object)] });
     const list = await http.get('/api/quote-requests?status=new').set(auth('admin')).expect(200);
@@ -314,15 +314,15 @@ describe('Solicitudes de cotización (e2e)', () => {
     await http.patch(`/api/quote-requests/${UNKNOWN}`).set(auth('admin')).send({ status: 'closed' }).expect(404);
   });
 
-  it('admin: borra (quote-requests.delete) con 204; luego 404', async () => {
+  it('admin: deletes (quote-requests.delete) with 204; then 404', async () => {
     await http.delete(`/api/quote-requests/${quoteId}`).set(auth('reader')).expect(403);
     await http.delete(`/api/quote-requests/${quoteId}`).set(auth('admin')).expect(204);
     await http.get(`/api/quote-requests/${quoteId}`).set(auth('admin')).expect(404);
     await http.delete(`/api/quote-requests/${quoteId}`).set(auth('admin')).expect(404);
   });
 
-  it('POST tiene límite de envíos por IP: 429 al pasarlo', async () => {
-    process.env.QUOTE_REQUESTS_RATE_LIMIT = '1'; // ya hubo varios envíos desde esta IP
+  it('POST has a per-IP submission limit: 429 when exceeded', async () => {
+    process.env.QUOTE_REQUESTS_RATE_LIMIT = '1'; // there were already several submissions from this IP
     try {
       const res = await http.post('/api/quote-requests').send(body()).expect(429);
       expect(res.headers['retry-after']).toBeDefined();

@@ -6,7 +6,7 @@ export interface UserRoleRef {
   name: string;
 }
 
-/** Usuario tal como lo ve la aplicación: nunca lleva el hash de la contraseña. */
+/** User as the application sees it: never carries the password hash. */
 export interface User {
   id: string;
   email: string;
@@ -46,19 +46,19 @@ export interface UserFilter {
   roleId?: string;
 }
 
-// ---- Reglas del dominio ----
+// ---- Domain rules ----
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-/** Evita que un administrador se bloquee a sí mismo (desactivarse, borrarse, quitarse roles). */
+/** Prevents an administrator from locking themselves out (deactivating, deleting, removing their roles). */
 export function assertNotSelf(
   actorId: string,
   targetId: string,
   action: string,
 ): void {
   if (actorId === targetId) {
-    throw new BusinessRuleError(`No puedes ${action} tu propio usuario`);
+    throw new BusinessRuleError(`You can't ${action} your own user`);
   }
 }

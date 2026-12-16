@@ -15,13 +15,13 @@ import {
 } from './how-to-buy-section.use-cases.js';
 
 const content: HowToBuyContent = {
-  title: ' Dos caminos ',
-  text: ' Texto ',
-  cta: { label: ' Cómo funciona ', href: ' /how-to-buy ' },
+  title: ' Two paths ',
+  text: ' Text ',
+  cta: { label: ' How it works ', href: ' /how-to-buy ' },
   items: [
-    { title: ' Ya importo ', text: ' Uno ' },
-    { title: ' Soy nuevo ', text: ' Dos ' },
-    { title: ' Distribuidor ', text: ' Tres ' },
+    { title: ' I already import ', text: ' One ' },
+    { title: ' I am new ', text: ' Two ' },
+    { title: ' Distributor ', text: ' Three ' },
   ],
 };
 
@@ -39,38 +39,38 @@ function setup() {
 }
 
 describe('How to buy', () => {
-  it('sin editar devuelve los dos caminos actuales del sitio', async () => {
+  it('unedited, returns the two current paths of the site', async () => {
     const view = await setup().get.execute();
     expect(view.items.map((i) => i.title)).toEqual(['I Already Import From Ecuador', "I'm New to Importing"]);
     expect(view).toMatchObject({ title: DEFAULT_HOW_TO_BUY.title, imageUrl: null, updatedAt: null });
   });
 
-  it('guarda los caminos recortados, en orden, y conserva la imagen', async () => {
+  it('saves the trimmed paths, in order, and keeps the image', async () => {
     const { update, setImage, get } = setup();
     await setImage.execute('site/home/how-to-buy/a.jpg');
     await update.execute(content);
     const view = await get.execute();
-    expect(view).toMatchObject({ title: 'Dos caminos', text: 'Texto', cta: { label: 'Cómo funciona', href: '/how-to-buy' } });
+    expect(view).toMatchObject({ title: 'Two paths', text: 'Text', cta: { label: 'How it works', href: '/how-to-buy' } });
     expect(view.items).toEqual([
-      { title: 'Ya importo', text: 'Uno' },
-      { title: 'Soy nuevo', text: 'Dos' },
-      { title: 'Distribuidor', text: 'Tres' },
+      { title: 'I already import', text: 'One' },
+      { title: 'I am new', text: 'Two' },
+      { title: 'Distributor', text: 'Three' },
     ]);
     expect(view.imageUrl).toBe('http://cdn.test/media/site/home/how-to-buy/a.jpg');
   });
 
-  it(`exige entre 1 y ${MAX_HOW_TO_BUY_PATHS} caminos completos y un botón seguro`, async () => {
+  it(`requires 1 to ${MAX_HOW_TO_BUY_PATHS} complete paths and a safe button`, async () => {
     const { update } = setup();
-    await expect(update.execute({ ...content, items: [] })).rejects.toThrow(/al menos un camino/);
+    await expect(update.execute({ ...content, items: [] })).rejects.toThrow(/at least one path/);
     const five = Array.from({ length: 5 }, (_, i) => ({ title: `C${i}`, text: 'x' }));
-    await expect(update.execute({ ...content, items: five })).rejects.toThrow(/hasta 4/);
+    await expect(update.execute({ ...content, items: five })).rejects.toThrow(/up to 4/);
     await expect(update.execute({ ...content, items: [{ title: 'X', text: ' ' }] })).rejects.toThrow(BusinessRuleError);
     await expect(
       update.execute({ ...content, cta: { label: 'X', href: 'javascript:alert(1)' } }),
     ).rejects.toThrow(BusinessRuleError);
   });
 
-  it('cambiar la imagen borra la anterior; quitarla la borra', async () => {
+  it('changing the image deletes the previous one; removing it deletes it', async () => {
     const { setImage, removeImage, del } = setup();
     await setImage.execute('site/home/how-to-buy/a.jpg');
     await setImage.execute('site/home/how-to-buy/b.jpg');

@@ -36,38 +36,38 @@ export interface ProductImageView {
   url: string;
 }
 
-/** Lo que recibe el admin: el producto completo con las URLs públicas de sus fotos. */
+/** What the admin receives: the full product with the public URLs of its photos. */
 export interface ProductView extends ProductContent {
   id: string;
   position: number;
-  /** En orden; la primera es la principal. */
+  /** In order; the first one is the main photo. */
   images: ProductImageView[];
   category: ProductCategory | null;
-  /** Configuración, cada lista en su orden. */
+  /** Configuration, each list in its order. */
   colors: ProductColor[];
   stemLengths: ProductStemLength[];
   boxes: ProductBox[];
-  /** Ficha técnica, en orden. */
+  /** Specifications, in order. */
   specs: ProductSpec[];
   updatedAt: Date;
 }
 
-/** Lo que recibe trebol-web: solo lo necesario para mostrarlo. */
+/** What trebol-web receives: only what it needs to display it. */
 export interface PublishedProductView {
   id: string;
-  /** Para armar la URL del detalle en el sitio. */
+  /** To build the detail URL on the site. */
   slug: string;
   name: string;
-  /** La foto principal. */
+  /** The main photo. */
   imageUrl: string;
-  /** Todas, en orden (la primera es `imageUrl`). */
+  /** All of them, in order (the first one is `imageUrl`). */
   images: string[];
-  /** Nombre de su categoría, o null (también si está desactivada). */
+  /** Its category name, or null (also when the category is inactive). */
   category: string | null;
 }
 
-const notFound = () => new NotFoundError('El producto no existe o ya fue borrado');
-const imageNotFound = () => new NotFoundError('La foto no existe o ya fue quitada');
+const notFound = () => new NotFoundError('The product does not exist or was already deleted');
+const imageNotFound = () => new NotFoundError('The photo does not exist or was already removed');
 
 abstract class ProductUseCase {
   constructor(
@@ -102,7 +102,7 @@ abstract class ProductUseCase {
     return product;
   }
 
-  /** ConflictError si otro producto (no `ownId`) ya usa el slug. */
+  /** ConflictError if another product (not `ownId`) already uses the slug. */
   protected async assertSlugFree(slug: string, ownId?: string): Promise<void> {
     const owner = await this.products.findBySlug(slug);
     if (owner && owner.id !== ownId) throw slugTaken();
@@ -113,7 +113,7 @@ abstract class ProductUseCase {
   }
 }
 
-/** Público (trebol-web, sección "Best Sellers"): los activos marcados como best seller, con foto, en orden. */
+/** Public (trebol-web, "Best Sellers" section): active products marked as best seller, with a photo, in order. */
 @Injectable()
 export class ListPublishedProductsUseCase extends ProductUseCase {
   async execute(): Promise<PublishedProductView[]> {
@@ -126,10 +126,10 @@ export class ListPublishedProductsUseCase extends ProductUseCase {
   }
 }
 
-/** Producto del catálogo público ("All Products" del sitio). Solo lleva opciones y categoría activas. */
+/** Product in the public catalog (the site's "All Products"). Only carries active options and category. */
 export interface CatalogProductView {
   id: string;
-  /** Para enlazar a su página: GET /products/catalog/:slug. */
+  /** To link to its page: GET /products/catalog/:slug. */
   slug: string;
   name: string;
   imageUrl: string;
@@ -139,10 +139,10 @@ export interface CatalogProductView {
   stemLengths: { id: string; label: string; detail: string | null }[];
 }
 
-/** Lo que se publica de cada producto: solo con foto y activo. */
+/** Which products get published: only active ones with a photo. */
 const isPublished = (p: Product) => p.isActive && p.images.length > 0;
 
-/** Categoría y opciones que el sitio puede mostrar (solo las activas, en el orden del producto). */
+/** Category and options the site may show (only active ones, in the product's order). */
 function publicOptions(p: Product) {
   return {
     category: p.category?.isActive ? { id: p.category.id, name: p.category.name } : null,
@@ -153,7 +153,7 @@ function publicOptions(p: Product) {
   };
 }
 
-/** Catálogo del sitio: todos los productos activos con foto, en el orden del admin. */
+/** Site catalog: every active product with a photo, in the admin's order. */
 @Injectable()
 export class ListCatalogProductsUseCase extends ProductUseCase {
   async execute(): Promise<CatalogProductView[]> {
@@ -173,7 +173,7 @@ export class ListCatalogProductsUseCase extends ProductUseCase {
   }
 }
 
-/** Página de un producto en el sitio (GET /products/catalog/:slug). Solo opciones y categoría activas. */
+/** A product's page on the site (GET /products/catalog/:slug). Only active options and category. */
 export interface CatalogProductDetailView {
   id: string;
   slug: string;
@@ -181,7 +181,7 @@ export interface CatalogProductDetailView {
   subtitle: string | null;
   description: string | null;
   specs: ProductSpec[];
-  /** Galería en orden; la primera es la principal. */
+  /** Gallery in order; the first one is the main photo. */
   images: ProductImageView[];
   category: { id: string; name: string } | null;
   colors: { id: string; name: string; hex: string }[];
@@ -189,9 +189,9 @@ export interface CatalogProductDetailView {
   boxes: { boxTypeId: string; name: string; detail: string | null; stemsPerBox: number }[];
 }
 
-const notPublished = () => new NotFoundError('El producto no existe o no está publicado');
+const notPublished = () => new NotFoundError('The product does not exist or is not published');
 
-/** Público: un producto activo y con foto, por su slug. Si no, 404 (no revela si existe inactivo). */
+/** Public: an active product with a photo, by its slug. Otherwise 404 (doesn't reveal an inactive one exists). */
 @Injectable()
 export class GetCatalogProductUseCase extends ProductUseCase {
   async execute(slug: string): Promise<CatalogProductDetailView> {
@@ -214,18 +214,18 @@ export class GetCatalogProductUseCase extends ProductUseCase {
   }
 }
 
-/** Datos de un producto publicado que otros módulos guardan como referencia (p. ej. una cotización). */
+/** Data of a published product that other modules store as a reference (e.g. a quote). */
 export interface PublishedProductSummary {
   id: string;
   name: string;
   slug: string;
-  /** Nombre de su categoría si está activa; si no, null (igual que en el sitio). */
+  /** Its category name if active; otherwise null (same as on the site). */
   categoryName: string | null;
 }
 
 /**
- * Para otros módulos (se exporta desde ProductsModule): de esos ids, los que están publicados
- * con la misma regla del catálogo (activos y con foto). Los demás se omiten.
+ * For other modules (exported from ProductsModule): of those ids, the ones that are published
+ * under the same catalog rule (active and with a photo). The rest are skipped.
  */
 @Injectable()
 export class FindPublishedProductsUseCase extends ProductUseCase {
@@ -241,14 +241,14 @@ export class FindPublishedProductsUseCase extends ProductUseCase {
 }
 
 /**
- * Ficha actual de un producto, tal como la vería el cliente en el sitio (solo opciones activas),
- * más si hoy está publicado. Para otros módulos (se exporta desde ProductsModule).
+ * A product's current details, as the customer would see them on the site (only active options),
+ * plus whether it is published today. For other modules (exported from ProductsModule).
  */
 export interface ProductReferenceView {
   id: string;
-  /** Activo y con foto: hoy se ve en el sitio. */
+  /** Active and with a photo: visible on the site today. */
   isPublished: boolean;
-  /** La foto principal, o null si no tiene. */
+  /** The main photo, or null if it has none. */
   imageUrl: string | null;
   colors: { name: string; hex: string }[];
   stemLengths: { label: string; detail: string | null }[];
@@ -257,8 +257,8 @@ export interface ProductReferenceView {
 }
 
 /**
- * Para otros módulos (se exporta desde ProductsModule): la ficha actual de esos ids, publicados
- * o no. Los que no existen se omiten.
+ * For other modules (exported from ProductsModule): the current details of those ids, published
+ * or not. The ones that don't exist are skipped.
  */
 @Injectable()
 export class FindProductReferencesUseCase extends ProductUseCase {
@@ -282,15 +282,15 @@ export class FindProductReferencesUseCase extends ProductUseCase {
 }
 
 export interface SlugAvailabilityView {
-  /** El slug ya normalizado (recortado y en minúsculas), como se guardaría. */
+  /** The normalized slug (trimmed and lowercased), as it would be saved. */
   slug: string;
-  /** Cumple el formato (minúsculas, números y guiones entre palabras, hasta 120). */
+  /** Matches the format (lowercase letters, digits and hyphens between words, up to 120). */
   valid: boolean;
-  /** Válido y sin otro producto que lo use (`excludeId` = el producto que se está editando). */
+  /** Valid and not used by another product (`excludeId` = the product being edited). */
   available: boolean;
 }
 
-/** Admin: validación en vivo del slug mientras se escribe. */
+/** Admin: live slug validation while typing. */
 @Injectable()
 export class CheckProductSlugUseCase extends ProductUseCase {
   async execute(slug: string, excludeId?: string): Promise<SlugAvailabilityView> {
@@ -315,7 +315,7 @@ export class GetProductUseCase extends ProductUseCase {
   }
 }
 
-/** Se crea sin fotos, así que nace inactivo si así se pide; el admin lo activa tras subirlas. */
+/** It's created without photos, so it must start inactive; the admin activates it after uploading them. */
 @Injectable()
 export class CreateProductUseCase extends ProductUseCase {
   async execute(input: ProductInput): Promise<ProductView> {
@@ -342,7 +342,7 @@ export class CreateProductUseCase extends ProductUseCase {
     return this.toView(saved);
   }
 
-  /** Slug del nombre; si está ocupado, base-2, base-3… */
+  /** Slug from the name; if taken, base-2, base-3… */
   private async freeSlugFor(name: string): Promise<string> {
     const base = slugBaseFor(name);
     for (let n = 1; ; n++) {
@@ -356,7 +356,7 @@ export class CreateProductUseCase extends ProductUseCase {
 export class UpdateProductUseCase extends ProductUseCase {
   async execute(id: string, input: ProductInput): Promise<ProductView> {
     const content = normalizeProductContent(input);
-    // Lo ausente se conserva (listas, slug y textos): la lista del admin edita solo nombre y estado.
+    // Missing fields are kept (lists, slug and texts): the admin list only edits name and status.
     const details = normalizeProductDetails(input);
     const options = normalizeProductOptions(input);
     const current = await this.require(id);
@@ -390,7 +390,7 @@ export class ReorderProductsUseCase extends ProductUseCase {
 
 @Injectable()
 export class AddProductImageUseCase extends ProductUseCase {
-  /** `key`: el archivo que el adaptador HTTP acaba de guardar. */
+  /** `key`: the file the HTTP adapter just saved. */
   async execute(productId: string, key: string): Promise<ProductView> {
     try {
       assertCanAddImage((await this.require(productId)).images.length);
@@ -398,7 +398,7 @@ export class AddProductImageUseCase extends ProductUseCase {
       if (!saved) throw notFound();
       return this.toView(saved);
     } catch (error) {
-      await this.deleteQuietly(key); // no dejar el archivo huérfano
+      await this.deleteQuietly(key); // don't leave the file orphaned
       throw error;
     }
   }

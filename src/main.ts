@@ -18,8 +18,8 @@ async function bootstrap() {
       SwaggerModule.createDocument(
         app,
         new DocumentBuilder()
-          .setTitle('Trébol - API administrativa')
-          .setDescription('Usuarios, roles, permisos y contenido del sitio web')
+          .setTitle('Trébol - Admin API')
+          .setDescription('Users, roles, permissions and website content')
           .setVersion('1.0')
           .addCookieAuth('__Host-sid')
           .build(),
@@ -30,7 +30,7 @@ async function bootstrap() {
   const port = config.get('PORT', { infer: true });
   await app.listen(port);
   Logger.log(
-    `API en http://localhost:${port}/api | Swagger en http://localhost:${port}/docs`,
+    `API at http://localhost:${port}/api | Swagger at http://localhost:${port}/docs`,
     'Bootstrap',
   );
 }

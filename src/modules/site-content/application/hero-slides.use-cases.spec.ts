@@ -20,9 +20,9 @@ import {
 
 const slide = (title: string, isActive = true): HeroSlideContent => ({
   title,
-  text: `Texto de ${title}`,
-  primaryCta: { label: 'Ver', href: '#product-lines' },
-  secondaryCta: { label: 'Cotizar', href: '#closing' },
+  text: `Text for ${title}`,
+  primaryCta: { label: 'View', href: '#product-lines' },
+  secondaryCta: { label: 'Get a quote', href: '#closing' },
   isActive,
 });
 
@@ -47,101 +47,101 @@ function setup() {
   };
 }
 
-describe('Slides del hero', () => {
-  it('crea varios slides, cada uno al final del carrusel', async () => {
+describe('Hero slides', () => {
+  it('creates several slides, each at the end of the carousel', async () => {
     const { create, listAll } = setup();
-    await create.execute(slide('Uno'));
-    await create.execute(slide('Dos'));
-    await create.execute(slide('Tres'));
+    await create.execute(slide('One'));
+    await create.execute(slide('Two'));
+    await create.execute(slide('Three'));
 
     const all = await listAll.execute();
     expect(all.map((s) => [s.title, s.position])).toEqual([
-      ['Uno', 0],
-      ['Dos', 1],
-      ['Tres', 2],
+      ['One', 0],
+      ['Two', 1],
+      ['Three', 2],
     ]);
     expect(all[0]).not.toHaveProperty('imageKey');
     expect(all[0].imageUrl).toBeNull();
   });
 
-  it(`no permite más de ${MAX_HERO_SLIDES} slides`, async () => {
+  it(`allows no more than ${MAX_HERO_SLIDES} slides`, async () => {
     const { create } = setup();
     for (let i = 0; i < MAX_HERO_SLIDES; i++) await create.execute(slide(`S${i}`));
-    await expect(create.execute(slide('Uno más'))).rejects.toThrow(BusinessRuleError);
+    await expect(create.execute(slide('One more'))).rejects.toThrow(BusinessRuleError);
   });
 
-  it('valida el contenido al crear y al editar', async () => {
+  it('validates the content on create and on edit', async () => {
     const { create, update } = setup();
     const bad = { ...slide('X'), primaryCta: { label: 'X', href: 'javascript:alert(1)' } };
     await expect(create.execute(bad)).rejects.toThrow(BusinessRuleError);
-    const { id } = await create.execute(slide('Uno'));
+    const { id } = await create.execute(slide('One'));
     await expect(update.execute(id, bad)).rejects.toThrow(BusinessRuleError);
   });
 
-  it('lo público muestra solo los activos, en orden', async () => {
+  it('the public view shows only active ones, in order', async () => {
     const { create, listPublished } = setup();
-    await create.execute(slide('Uno'));
-    await create.execute(slide('Oculto', false));
-    await create.execute(slide('Tres'));
-    expect((await listPublished.execute()).map((s) => s.title)).toEqual(['Uno', 'Tres']);
+    await create.execute(slide('One'));
+    await create.execute(slide('Hidden', false));
+    await create.execute(slide('Three'));
+    expect((await listPublished.execute()).map((s) => s.title)).toEqual(['One', 'Three']);
   });
 
-  it('editar cambia textos y estado, y conserva imagen y posición', async () => {
+  it('editing changes texts and status, and keeps image and position', async () => {
     const { create, setImage, update } = setup();
-    await create.execute(slide('Uno'));
-    const { id } = await create.execute(slide('Dos'));
+    await create.execute(slide('One'));
+    const { id } = await create.execute(slide('Two'));
     await setImage.execute(id, 'site/home/hero/a.png');
 
-    const edited = await update.execute(id, slide('Dos editado', false));
+    const edited = await update.execute(id, slide('Two edited', false));
     expect(edited).toMatchObject({
-      title: 'Dos editado',
+      title: 'Two edited',
       isActive: false,
       position: 1,
       imageUrl: 'http://cdn.test/media/site/home/hero/a.png',
     });
   });
 
-  it('cambiar la imagen borra la anterior', async () => {
+  it('changing the image deletes the previous one', async () => {
     const { create, setImage, del } = setup();
-    const { id } = await create.execute(slide('Uno'));
+    const { id } = await create.execute(slide('One'));
     await setImage.execute(id, 'site/home/hero/a.png');
     await setImage.execute(id, 'site/home/hero/b.png');
     expect(del).toHaveBeenCalledWith('site/home/hero/a.png');
     expect(del).not.toHaveBeenCalledWith('site/home/hero/b.png');
   });
 
-  it('si no se puede guardar, borra la imagen recién subida', async () => {
+  it('if it cannot be saved, deletes the just-uploaded image', async () => {
     const { create, setImage, repo, del } = setup();
-    const { id } = await create.execute(slide('Uno'));
+    const { id } = await create.execute(slide('One'));
     repo.failNextUpdate = true;
-    await expect(setImage.execute(id, 'site/home/hero/nueva.png')).rejects.toThrow('db caída');
-    expect(del).toHaveBeenCalledWith('site/home/hero/nueva.png');
+    await expect(setImage.execute(id, 'site/home/hero/new.png')).rejects.toThrow('db down');
+    expect(del).toHaveBeenCalledWith('site/home/hero/new.png');
   });
 
-  it('subir imagen a un slide que no existe da 404 y no deja el archivo', async () => {
+  it('uploading an image to a missing slide gives 404 and leaves no file', async () => {
     const { setImage, del } = setup();
     await expect(setImage.execute(MISSING, 'site/home/hero/x.png')).rejects.toThrow(NotFoundError);
     expect(del).toHaveBeenCalledWith('site/home/hero/x.png');
   });
 
-  it('quitar la imagen la borra del almacenamiento', async () => {
+  it('removing the image deletes it from storage', async () => {
     const { create, setImage, removeImage, del } = setup();
-    const { id } = await create.execute(slide('Uno'));
+    const { id } = await create.execute(slide('One'));
     await setImage.execute(id, 'site/home/hero/a.png');
     expect((await removeImage.execute(id)).imageUrl).toBeNull();
     expect(del).toHaveBeenCalledWith('site/home/hero/a.png');
   });
 
-  it('borrar un slide borra también su imagen', async () => {
+  it('deleting a slide also deletes its image', async () => {
     const { create, setImage, remove, listAll, del } = setup();
-    const { id } = await create.execute(slide('Uno'));
+    const { id } = await create.execute(slide('One'));
     await setImage.execute(id, 'site/home/hero/a.png');
     await remove.execute(id);
     expect(await listAll.execute()).toEqual([]);
     expect(del).toHaveBeenCalledWith('site/home/hero/a.png');
   });
 
-  it('get, update, delete e imagen sobre un id inexistente dan NotFound', async () => {
+  it('get, update, delete and image on a missing id give NotFound', async () => {
     const { get, update, remove, removeImage } = setup();
     await expect(get.execute(MISSING)).rejects.toThrow(NotFoundError);
     await expect(update.execute(MISSING, slide('X'))).rejects.toThrow(NotFoundError);
@@ -149,7 +149,7 @@ describe('Slides del hero', () => {
     await expect(removeImage.execute(MISSING)).rejects.toThrow(NotFoundError);
   });
 
-  it('reordena con todos los ids; un orden incompleto se rechaza', async () => {
+  it('reorders with every id; an incomplete order is rejected', async () => {
     const { create, reorder } = setup();
     const a = await create.execute(slide('A'));
     const b = await create.execute(slide('B'));
@@ -160,7 +160,7 @@ describe('Slides del hero', () => {
     await expect(reorder.execute([a.id, b.id])).rejects.toThrow(BusinessRuleError);
   });
 
-  it('un slide nuevo después de borrar queda al final', async () => {
+  it('a new slide after deleting goes at the end', async () => {
     const { create, remove, listAll } = setup();
     const a = await create.execute(slide('A'));
     await create.execute(slide('B'));

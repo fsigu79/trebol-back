@@ -13,7 +13,7 @@ import {
 import { DEFAULT_LEGAL_CONTENT } from '../domain/legal-document.defaults.js';
 import type { LegalDocumentRepository } from '../domain/legal-document.repository.js';
 
-/** Cada documento legal como JSON en site_sections ('legal.privacy-policy', 'legal.terms-of-use'). */
+/** Each legal document as JSON in site_sections ('legal.privacy-policy', 'legal.terms-of-use'). */
 @Injectable()
 export class DrizzleLegalDocumentRepository implements LegalDocumentRepository {
   constructor(@InjectDrizzle() private readonly db: Database) {}
@@ -29,7 +29,7 @@ export class DrizzleLegalDocumentRepository implements LegalDocumentRepository {
     return {
       title: stored.title ?? fallback.title,
       subtitle: stored.subtitle ?? fallback.subtitle,
-      // Los guardados antes como texto ("December 14, 2026") se leen como fecha.
+      // Those stored earlier as text ("December 14, 2026") are read as a date.
       lastUpdated: parseStoredLegalDate(stored.lastUpdated) ?? fallback.lastUpdated,
       sections: Array.isArray(stored.sections)
         ? stored.sections.map((s) => ({ title: s.title, body: s.body }))

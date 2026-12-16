@@ -16,13 +16,13 @@ import {
 import { sql } from 'drizzle-orm';
 
 /*
- * Convención (docs/database-naming.md): columnas `<prefijo>_<columna>`, con el prefijo = 3 primeras
- * letras de cada palabra de la tabla. Restricciones e índices con nombre explícito:
- * PK `<prefijo>_pkey`, FK `<columna>_fkey`, UNIQUE `<columna>_key`, CHECK `<columna>_check`,
- * índices `<columnas>_idx`. Por eso las PK y FK se declaran abajo, en la lista de cada tabla.
+ * Convention (docs/database-naming.md): columns `<prefix>_<column>`, with prefix = first 3
+ * letters of each word of the table. Constraints and indexes with explicit names:
+ * PK `<prefix>_pkey`, FK `<column>_fkey`, UNIQUE `<column>_key`, CHECK `<column>_check`,
+ * indexes `<columns>_idx`. That's why PKs and FKs are declared below, in each table's list.
  */
 
-/** `created_at` / `updated_at` con el prefijo de la tabla. */
+/** `created_at` / `updated_at` with the table prefix. */
 const timestamps = (prefix: string) => ({
   createdAt: timestamp(`${prefix}_created_at`, { withTimezone: true })
     .notNull()
@@ -33,12 +33,12 @@ const timestamps = (prefix: string) => ({
     .$onUpdate(() => new Date()),
 });
 
-/** Usuarios del sistema, con sus datos de perfil. */
+/** System users, with their profile data. */
 export const users = pgTable(
   'users',
   {
     id: uuid('use_id').notNull().defaultRandom(),
-    email: varchar('use_email', { length: 255 }).notNull().unique('use_email_key'), // siempre en minúsculas
+    email: varchar('use_email', { length: 255 }).notNull().unique('use_email_key'), // always lowercase
     passwordHash: text('use_password_hash').notNull(),
     firstName: varchar('use_first_name', { length: 100 }).notNull(),
     lastName: varchar('use_last_name', { length: 100 }).notNull(),
@@ -51,7 +51,7 @@ export const users = pgTable(
   (t) => [primaryKey({ name: 'use_pkey', columns: [t.id] })],
 );
 
-/** Roles (perfiles). `isSystem` marca los que no se pueden borrar, como SUPER_ADMIN. */
+/** Roles (profiles). `isSystem` marks those that can't be deleted, like SUPER_ADMIN. */
 export const roles = pgTable(
   'roles',
   {
@@ -65,11 +65,11 @@ export const roles = pgTable(
   (t) => [primaryKey({ name: 'rol_pkey', columns: [t.id] })],
 );
 
-/** Catálogo de permisos. Se sincroniza desde el código con el seed (permission-catalog.ts). */
+/** Permission catalog. Synced from code by the seed (permission-catalog.ts). */
 export const permissions = pgTable(
   'permissions',
   {
-    code: varchar('per_code', { length: 100 }).notNull(), // p. ej. "users.create"
+    code: varchar('per_code', { length: 100 }).notNull(), // e.g. "users.create"
     module: varchar('per_module', { length: 50 }).notNull(),
     description: text('per_description').notNull(),
   },
@@ -116,7 +116,7 @@ export const rolePermissions = pgTable(
   ],
 );
 
-/** Refresh tokens de @nestjs/authentication (guardados como SHA-256, nunca en claro). */
+/** @nestjs/authentication refresh tokens (stored as SHA-256, never in plain text). */
 export const refreshTokens = pgTable(
   'refresh_tokens',
   {
@@ -142,9 +142,9 @@ export const refreshTokens = pgTable(
 );
 
 /**
- * Sesiones del admin (@nestjs/authentication): la cookie HttpOnly `__Host-sid` lleva un token
- * aleatorio y aquí solo se guarda su SHA-256 (`ses_id`). Borrar las filas de un usuario lo saca
- * de todos sus dispositivos.
+ * Admin sessions (@nestjs/authentication): the HttpOnly `__Host-sid` cookie carries a random
+ * token and only its SHA-256 is stored here (`ses_id`). Deleting a user's rows signs them out
+ * of all their devices.
  */
 export const sessions = pgTable(
   'sessions',
@@ -155,7 +155,7 @@ export const sessions = pgTable(
     expiresAt: timestamp('ses_expires_at', { withTimezone: true }).notNull(),
     lastActiveAt: timestamp('ses_last_active_at', { withTimezone: true }).notNull(),
     mfa: jsonb('ses_mfa').$type<Record<string, unknown>>(),
-    /** Navegador e IP del inicio de sesión. */
+    /** Browser and IP of the sign-in. */
     metadata: jsonb('ses_metadata').$type<Record<string, unknown>>(),
   },
   (t) => [
@@ -168,8 +168,8 @@ export const sessions = pgTable(
 );
 
 /**
- * Contenido editable del sitio web, una fila por sección (p. ej. 'home.hero').
- * El dominio de cada sección valida la forma del JSON antes de guardarlo.
+ * Editable website content, one row per section (e.g. 'home.hero').
+ * Each section's domain validates the JSON shape before saving it.
  */
 export const siteSections = pgTable(
   'site_sections',
@@ -184,7 +184,7 @@ export const siteSections = pgTable(
   (t) => [primaryKey({ name: 'sit_sec_pkey', columns: [t.key] })],
 );
 
-/** Familias de refresh tokens revocadas (logout, robo detectado, usuario desactivado). */
+/** Revoked refresh token families (logout, detected theft, deactivated user). */
 export const revokedTokenFamilies = pgTable(
   'revoked_token_families',
   {
@@ -197,8 +197,8 @@ export const revokedTokenFamilies = pgTable(
 );
 
 /**
- * Slides del hero (carrusel) del home de trebol-web. `position` ordena el carrusel
- * (0 = primero); solo los activos se publican. `imageKey` es la clave en el disco de media.
+ * Hero slides (carousel) of the trebol-web home. `position` orders the carousel
+ * (0 = first); only active ones are published. `imageKey` is the key on the media disk.
  */
 export const heroSlides = pgTable(
   'hero_slides',
@@ -222,9 +222,9 @@ export const heroSlides = pgTable(
 );
 
 /**
- * Tarjetas de "Explore Our Product Lines" del home. `position` ordena la grilla
- * (0 = primera); solo las activas se publican. El título y texto de la sección
- * viven en site_sections ('home.product-lines').
+ * "Explore Our Product Lines" cards on the home. `position` orders the grid
+ * (0 = first); only active ones are published. The section's title and text
+ * live in site_sections ('home.product-lines').
  */
 export const productLines = pgTable(
   'product_lines',
@@ -244,13 +244,13 @@ export const productLines = pgTable(
   ],
 );
 
-/** Categorías de productos. El nombre no se repite (sin distinguir mayúsculas). */
+/** Product categories. The name is unique (case-insensitive). */
 export const categories = pgTable(
   'categories',
   {
     id: uuid('cat_id').notNull().defaultRandom(),
     name: varchar('cat_name', { length: 60 }).notNull(),
-    /** Desactivada: no se ofrece al asignar y el sitio no muestra su nombre. */
+    /** Inactive: not offered when assigning and the site doesn't show its name. */
     isActive: boolean('cat_is_active').notNull().default(true),
     ...timestamps('cat'),
   },
@@ -261,8 +261,8 @@ export const categories = pgTable(
 );
 
 /**
- * Productos del catálogo. Solo los activos (y con al menos una foto) se publican,
- * en la sección "Best Sellers" de trebol-web, ordenados por `position` (0 = primero).
+ * Catalog products. Only active ones (with at least one photo) are published,
+ * in the "Best Sellers" section of trebol-web, ordered by `position` (0 = first).
  */
 export const products = pgTable(
   'products',
@@ -270,16 +270,16 @@ export const products = pgTable(
     id: uuid('pro_id').notNull().defaultRandom(),
     position: integer('pro_position').notNull(),
     isActive: boolean('pro_is_active').notNull().default(false),
-    /** Sale en la sección "Best Sellers" del sitio (si además está activo). */
+    /** Shown in the site's "Best Sellers" section (if also active). */
     isBestSeller: boolean('pro_is_best_seller').notNull().default(false),
     name: varchar('pro_name', { length: 120 }).notNull(),
-    /** URL pública del producto (`freedom-rose`). Único; se genera del nombre si no se indica. */
+    /** Public URL of the product (`freedom-rose`). Unique; generated from the name if not given. */
     slug: varchar('pro_slug', { length: 120 }).notNull(),
-    /** Frase corta bajo el nombre en la página del producto. */
+    /** Short phrase under the name on the product page. */
     subtitle: varchar('pro_subtitle', { length: 160 }),
-    /** Texto plano (hasta 2000); párrafos separados por una línea en blanco. */
+    /** Plain text (up to 2000); paragraphs separated by a blank line. */
     description: text('pro_description'),
-    /** Opcional. No se puede borrar una categoría mientras un producto la use. */
+    /** Optional. A category can't be deleted while a product uses it. */
     categoryId: uuid('pro_cat_id'),
     ...timestamps('pro'),
   },
@@ -293,7 +293,7 @@ export const products = pgTable(
   ],
 );
 
-/** Fotos de un producto, en orden: la de `position` 0 es la principal. */
+/** A product's photos, in order: the one at `position` 0 is the main one. */
 export const productImages = pgTable(
   'product_images',
   {
@@ -312,16 +312,16 @@ export const productImages = pgTable(
 );
 
 /**
- * Catálogos de opciones de producto (colores, largos de tallo y tipos de caja).
- * Desactivar una opción no la quita de los productos que ya la tienen; no se puede
- * borrar mientras algún producto la use.
+ * Product option catalogs (colors, stem lengths and box types).
+ * Deactivating an option doesn't remove it from products that already have it; it can't
+ * be deleted while any product uses it.
  */
 export const colors = pgTable(
   'colors',
   {
     id: uuid('col_id').notNull().defaultRandom(),
     name: varchar('col_name', { length: 40 }).notNull(),
-    /** `#RRGGBB`, en mayúsculas. */
+    /** `#RRGGBB`, uppercase. */
     hex: varchar('col_hex', { length: 7 }).notNull(),
     isActive: boolean('col_is_active').notNull().default(true),
     ...timestamps('col'),
@@ -332,13 +332,13 @@ export const colors = pgTable(
   ],
 );
 
-/** Largos de tallo. `label` es texto libre a propósito ("40 CM", "50-60 CM"). */
+/** Stem lengths. `label` is free text on purpose ("40 CM", "50-60 CM"). */
 export const stemLengths = pgTable(
   'stem_lengths',
   {
     id: uuid('ste_len_id').notNull().defaultRandom(),
     label: varchar('ste_len_label', { length: 40 }).notNull(),
-    /** Aclaración opcional, p. ej. "16 inches". */
+    /** Optional note, e.g. "16 inches". */
     detail: varchar('ste_len_detail', { length: 60 }),
     isActive: boolean('ste_len_is_active').notNull().default(true),
     ...timestamps('ste_len'),
@@ -349,7 +349,7 @@ export const stemLengths = pgTable(
   ],
 );
 
-/** Tipos de caja (p. ej. "EB 90CM", detalle "Eight box"). */
+/** Box types (e.g. "EB 90CM", detail "Eight box"). */
 export const boxTypes = pgTable(
   'box_types',
   {
@@ -365,7 +365,7 @@ export const boxTypes = pgTable(
   ],
 );
 
-/** Colores de un producto, en orden. */
+/** A product's colors, in order. */
 export const productColors = pgTable(
   'product_colors',
   {
@@ -383,7 +383,7 @@ export const productColors = pgTable(
   ],
 );
 
-/** Largos de tallo de un producto, en orden. */
+/** A product's stem lengths, in order. */
 export const productStemLengths = pgTable(
   'product_stem_lengths',
   {
@@ -407,7 +407,7 @@ export const productStemLengths = pgTable(
   ],
 );
 
-/** Cajas de un producto: tipo de caja + tallos por caja, en orden. */
+/** A product's boxes: box type + stems per box, in order. */
 export const productBoxes = pgTable(
   'product_boxes',
   {
@@ -435,7 +435,7 @@ export const productBoxes = pgTable(
   ],
 );
 
-/** Ficha técnica de un producto: filas etiqueta → valor, en orden (p. ej. "Vase Life" → "up to 15 days"). */
+/** A product's specifications: label → value rows, in order (e.g. "Vase Life" → "up to 15 days"). */
 export const productSpecs = pgTable(
   'product_specs',
   {
@@ -454,16 +454,16 @@ export const productSpecs = pgTable(
 );
 
 /**
- * Solicitudes de cotización del formulario "Get Your Quote" de trebol-web.
- * `country` es ISO 3166-1 alfa-2 y `phone` está en formato E.164 (los valida la API).
+ * Quote requests from the trebol-web "Get Your Quote" form.
+ * `country` is ISO 3166-1 alpha-2 and `phone` is in E.164 format (validated by the API).
  */
 export const quoteRequests = pgTable(
   'quote_requests',
   {
     id: uuid('quo_req_id').notNull().defaultRandom(),
     /**
-     * Número correlativo legible (TR-00001), único y generado por Postgres (identity): dos envíos
-     * simultáneos nunca chocan. Una sola serie para cotizaciones y mensajes de contacto.
+     * Readable sequential number (TR-00001), unique and generated by Postgres (identity): two
+     * simultaneous submissions never clash. A single series for quotes and contact messages.
      */
     number: integer('quo_req_number')
       .generatedAlwaysAsIdentity()
@@ -472,17 +472,17 @@ export const quoteRequests = pgTable(
     firstName: varchar('quo_req_first_name', { length: 80 }).notNull(),
     lastName: varchar('quo_req_last_name', { length: 80 }).notNull(),
     company: varchar('quo_req_company', { length: 120 }),
-    email: varchar('quo_req_email', { length: 254 }).notNull(), // siempre en minúsculas
+    email: varchar('quo_req_email', { length: 254 }).notNull(), // always lowercase
     country: varchar('quo_req_country', { length: 2 }).notNull(),
     phone: varchar('quo_req_phone', { length: 16 }).notNull(),
     importsFromEcuador: boolean('quo_req_imports_from_ecuador').notNull(),
     message: text('quo_req_message'),
-    /** 'quote' (con productos) | 'contact' (sin productos), ver QUOTE_REQUEST_TYPES. */
+    /** 'quote' (with products) | 'contact' (no products), see QUOTE_REQUEST_TYPES. */
     type: varchar('quo_req_type', { length: 20 })
       .$type<'quote' | 'contact'>()
       .notNull()
       .default('quote'),
-    /** 'new' | 'in_progress' | 'closed' (ver QUOTE_REQUEST_STATUSES). */
+    /** 'new' | 'in_progress' | 'closed' (see QUOTE_REQUEST_STATUSES). */
     status: varchar('quo_req_status', { length: 20 })
       .$type<'new' | 'in_progress' | 'closed'>()
       .notNull()
@@ -500,15 +500,15 @@ export const quoteRequests = pgTable(
 );
 
 /**
- * Productos de una solicitud, en orden. Guarda nombre, slug y categoría tal como
- * estaban al enviarla: si el producto se renombra o se borra, la solicitud se sigue leyendo igual.
+ * A request's products, in order. Stores name, slug and category as they were
+ * when submitted: if the product is renamed or deleted, the request still reads the same.
  */
 export const quoteRequestItems = pgTable(
   'quote_request_items',
   {
     quoteRequestId: uuid('quo_req_ite_quo_req_id').notNull(),
     position: integer('quo_req_ite_position').notNull(),
-    /** Null si el producto se borró después. */
+    /** Null if the product was deleted later. */
     productId: uuid('quo_req_ite_pro_id'),
     productName: varchar('quo_req_ite_product_name', { length: 120 }).notNull(),
     productSlug: varchar('quo_req_ite_product_slug', { length: 120 }).notNull(),

@@ -39,8 +39,8 @@ import {
   type CertificationsSectionBody,
 } from './site-content.schemas.js';
 
-/** Certificaciones del home: GET público (trebol-web y admin); editar exige site-content.update. */
-@ApiTags('Sitio web · Home')
+/** Home certifications: public GET (trebol-web and admin); editing requires site-content.update. */
+@ApiTags('Website · Home')
 @Controller('site/home/certifications')
 export class CertificationsSectionController {
   constructor(
@@ -50,14 +50,14 @@ export class CertificationsSectionController {
     private readonly removeImage: RemoveCertificationsImageUseCase,
   ) {}
 
-  @ApiOperation({ summary: 'Título, introducción, botón, imagen y certificaciones (público)' })
+  @ApiOperation({ summary: 'Title, intro, button, image and certifications (public)' })
   @Public()
   @Get()
   get() {
     return this.getSection.execute();
   }
 
-  @ApiOperation({ summary: 'Edita título, introducción, botón y la lista de certificaciones (1 a 4)' })
+  @ApiOperation({ summary: 'Edits title, intro, button and the list of certifications (1 to 4)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Put()
@@ -65,7 +65,7 @@ export class CertificationsSectionController {
     return this.updateSection.execute(body);
   }
 
-  @ApiOperation({ summary: 'Sube la imagen de fondo (JPEG, PNG, WebP o AVIF, máx. 5 MB)' })
+  @ApiOperation({ summary: 'Uploads the background image (JPEG, PNG, WebP or AVIF, max. 5 MB)' })
   @ApiCookieAuth()
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -78,23 +78,23 @@ export class CertificationsSectionController {
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Post('image')
   @HttpCode(200)
-  // Los guards corren antes que el interceptor: sin permiso no se escribe ningún archivo.
+  // Guards run before the interceptor: without permission no file is written.
   @UseInterceptors(
     FileInterceptor('image', {
       storage: uploadToDisk({
         disk: MEDIA_DISK,
-        contentTypes: IMAGE_CONTENT_TYPES, // tipo detectado por los bytes; otro => 415
+        contentTypes: IMAGE_CONTENT_TYPES, // type detected from the bytes; any other => 415
         key: (file) => `site/home/certifications/${randomUUID()}${file.extension}`,
       }),
-      limits: { fileSize: MAX_HERO_IMAGE_BYTES, files: 1 }, // más grande => 413
+      limits: { fileSize: MAX_HERO_IMAGE_BYTES, files: 1 }, // larger => 413
     }),
   )
   uploadImage(@UploadedFile() file: StoredUpload | undefined) {
-    if (!file) throw new BadRequestException('Falta el archivo en el campo "image"');
+    if (!file) throw new BadRequestException('Missing file in the "image" field');
     return this.setImage.execute(file.key);
   }
 
-  @ApiOperation({ summary: 'Quita la imagen (el sitio vuelve a la suya por defecto)' })
+  @ApiOperation({ summary: 'Removes the image (the site goes back to its default)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Delete('image')

@@ -4,9 +4,9 @@ import type {
 } from './legal-document.js';
 
 /**
- * Textos del diseño de Figma: es lo que muestra el sitio hasta que se editen en el admin.
- * Lo que va entre corchetes ([privacy email]…) son datos que la empresa tiene que completar;
- * la fecha de actualización (null) se elige en el admin.
+ * Texts from the Figma design: what the site shows until they are edited in the admin.
+ * Bracketed items ([privacy email]…) are details the company has to fill in;
+ * the last-updated date (null) is chosen in the admin.
  */
 export const DEFAULT_LEGAL_CONTENT: Record<
   LegalDocumentKind,

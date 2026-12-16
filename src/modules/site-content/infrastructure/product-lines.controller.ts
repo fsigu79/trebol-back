@@ -52,8 +52,8 @@ import {
   type ReorderProductLinesBody,
 } from './site-content.schemas.js';
 
-/** "Explore Our Product Lines" del home: GET público para trebol-web; el resto, para el admin. */
-@ApiTags('Sitio web · Home')
+/** Home "Explore Our Product Lines": public GET for trebol-web; the rest is for the admin. */
+@ApiTags('Website · Home')
 @Controller('site/home/product-lines')
 export class ProductLinesController {
   constructor(
@@ -70,14 +70,14 @@ export class ProductLinesController {
     private readonly reorderLines: ReorderProductLinesUseCase,
   ) {}
 
-  @ApiOperation({ summary: 'Título, descripción y líneas activas en orden (público: trebol-web)' })
+  @ApiOperation({ summary: 'Title, description and active lines in order (public: trebol-web)' })
   @Public()
   @Get()
   get() {
     return this.published.execute();
   }
 
-  @ApiOperation({ summary: 'Título y descripción de la sección' })
+  @ApiOperation({ summary: 'Section title and description' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Get('header')
@@ -85,7 +85,7 @@ export class ProductLinesController {
     return this.getHeader.execute();
   }
 
-  @ApiOperation({ summary: 'Edita el título y la descripción de la sección' })
+  @ApiOperation({ summary: 'Edits the section title and description' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Put('header')
@@ -93,7 +93,7 @@ export class ProductLinesController {
     return this.updateHeader.execute(body);
   }
 
-  @ApiOperation({ summary: 'Todas las líneas, activas e inactivas, en orden' })
+  @ApiOperation({ summary: 'All lines, active and inactive, in order' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Get('lines')
@@ -101,7 +101,7 @@ export class ProductLinesController {
     return this.listAll.execute();
   }
 
-  @ApiOperation({ summary: 'Una línea' })
+  @ApiOperation({ summary: 'A product line' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Get('lines/:id')
@@ -109,7 +109,7 @@ export class ProductLinesController {
     return this.getOne.execute(id);
   }
 
-  @ApiOperation({ summary: 'Crea una línea al final de la grilla (máx. 4, sin imagen)' })
+  @ApiOperation({ summary: 'Creates a line at the end of the grid (max. 4, without an image)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Post('lines')
@@ -117,7 +117,7 @@ export class ProductLinesController {
     return this.createLine.execute(body);
   }
 
-  @ApiOperation({ summary: 'Edita nombre, enlace y si está activa' })
+  @ApiOperation({ summary: 'Edits name, link and whether it is active' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Put('lines/:id')
@@ -128,7 +128,7 @@ export class ProductLinesController {
     return this.updateLine.execute(id, body);
   }
 
-  @ApiOperation({ summary: 'Borra la línea y su imagen' })
+  @ApiOperation({ summary: 'Deletes the line and its image' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Delete('lines/:id')
@@ -137,7 +137,7 @@ export class ProductLinesController {
     await this.deleteLine.execute(id);
   }
 
-  @ApiOperation({ summary: 'Cambia el orden: ids de todas las líneas, de la primera a la última' })
+  @ApiOperation({ summary: 'Changes the order: ids of every line, first to last' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Put('order')
@@ -145,7 +145,7 @@ export class ProductLinesController {
     return this.reorderLines.execute(body.ids);
   }
 
-  @ApiOperation({ summary: 'Sube la imagen de la línea (JPEG, PNG, WebP o AVIF, máx. 5 MB)' })
+  @ApiOperation({ summary: 'Uploads the line image (JPEG, PNG, WebP or AVIF, max. 5 MB)' })
   @ApiCookieAuth()
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -158,26 +158,26 @@ export class ProductLinesController {
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Post('lines/:id/image')
   @HttpCode(200)
-  // Los guards corren antes que el interceptor: sin permiso no se escribe ningún archivo.
+  // Guards run before the interceptor: without permission no file is written.
   @UseInterceptors(
     FileInterceptor('image', {
       storage: uploadToDisk({
         disk: MEDIA_DISK,
-        contentTypes: IMAGE_CONTENT_TYPES, // tipo detectado por los bytes; otro => 415
+        contentTypes: IMAGE_CONTENT_TYPES, // type detected from the bytes; any other => 415
         key: (file) => `site/home/product-lines/${randomUUID()}${file.extension}`,
       }),
-      limits: { fileSize: MAX_HERO_IMAGE_BYTES, files: 1 }, // más grande => 413
+      limits: { fileSize: MAX_HERO_IMAGE_BYTES, files: 1 }, // larger => 413
     }),
   )
   uploadImage(
     @Param('id', { schema: lineIdSchema }) id: string,
     @UploadedFile() file: StoredUpload | undefined,
   ) {
-    if (!file) throw new BadRequestException('Falta el archivo en el campo "image"');
+    if (!file) throw new BadRequestException('Missing file in the "image" field');
     return this.setImage.execute(id, file.key);
   }
 
-  @ApiOperation({ summary: 'Quita la imagen de la línea' })
+  @ApiOperation({ summary: 'Removes the line image' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
   @Delete('lines/:id/image')

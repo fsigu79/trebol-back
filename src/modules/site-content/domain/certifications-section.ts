@@ -2,8 +2,8 @@ import { BusinessRuleError } from '../../../shared/domain/domain.error.js';
 import { assertSafeHref } from './safe-href.js';
 
 /**
- * Sección de certificaciones del home: título, introducción, botón, imagen de fondo y
- * la lista de certificaciones (nombre y texto). Se edita desde el admin en "Home › Certificaciones".
+ * Home certifications section: title, intro, button, background image and
+ * the list of certifications (name and text). Edited in the admin under "Home › Certifications".
  */
 export interface Certification {
   name: string;
@@ -14,14 +14,14 @@ export interface CertificationsContent {
   title: string;
   intro: string;
   cta: { label: string; href: string };
-  /** En orden; se muestran en una grilla de 2 columnas. */
+  /** In order; shown in a 2-column grid. */
   items: Certification[];
 }
 
 export interface CertificationsSection extends CertificationsContent {
-  /** null = sin imagen propia (el sitio usa la suya por defecto). */
+  /** null = no custom image (the site uses its default). */
   imageKey: string | null;
-  /** null = nunca se editó: es el contenido por defecto. */
+  /** null = never edited: it's the default content. */
   updatedAt: Date | null;
 }
 
@@ -38,7 +38,7 @@ export const CERTIFICATIONS_LIMITS = {
   text: 400,
 } as const;
 
-/** Lo que el sitio muestra hoy: es lo que se devuelve hasta que se edite. */
+/** What the site shows today: returned until it is edited. */
 export const DEFAULT_CERTIFICATIONS: CertificationsSection = {
   title: 'Certified From Field to Shipment',
   intro:
@@ -65,21 +65,21 @@ export function normalizeCertificationsContent(
   const intro = input.intro.trim();
   const label = input.cta.label.trim();
   const href = input.cta.href.trim();
-  if (!title) throw new BusinessRuleError('El título es obligatorio');
-  if (!intro) throw new BusinessRuleError('La introducción es obligatoria');
-  if (!label) throw new BusinessRuleError('El texto del botón es obligatorio');
-  assertSafeHref(href, 'Botón');
+  if (!title) throw new BusinessRuleError('Title is required');
+  if (!intro) throw new BusinessRuleError('Intro is required');
+  if (!label) throw new BusinessRuleError('Button text is required');
+  assertSafeHref(href, 'Button');
   if (input.items.length === 0) {
-    throw new BusinessRuleError('Agrega al menos una certificación');
+    throw new BusinessRuleError('Add at least one certification');
   }
   if (input.items.length > MAX_CERTIFICATIONS) {
-    throw new BusinessRuleError(`La sección admite hasta ${MAX_CERTIFICATIONS} certificaciones`);
+    throw new BusinessRuleError(`The section allows up to ${MAX_CERTIFICATIONS} certifications`);
   }
   const items = input.items.map((item, i) => {
     const name = item.name.trim();
     const text = item.text.trim();
     if (!name || !text) {
-      throw new BusinessRuleError(`La certificación ${i + 1} necesita nombre y texto`);
+      throw new BusinessRuleError(`Certification ${i + 1} needs a name and text`);
     }
     return { name, text };
   });

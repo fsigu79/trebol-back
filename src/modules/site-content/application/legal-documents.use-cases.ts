@@ -11,7 +11,7 @@ import {
   type LegalDocumentRepository,
 } from '../domain/legal-document.repository.js';
 
-/** Lo que reciben trebol-web y el admin. */
+/** What trebol-web and the admin receive. */
 export type LegalDocumentView = LegalDocument;
 
 function toView(document: LegalDocument): LegalDocumentView {
@@ -24,7 +24,7 @@ function toView(document: LegalDocument): LegalDocumentView {
   };
 }
 
-/** Público (trebol-web) y admin: el documento publicado (o el por defecto). */
+/** Public (trebol-web) and admin: the published document (or the default). */
 @Injectable()
 export class GetLegalDocumentUseCase {
   constructor(

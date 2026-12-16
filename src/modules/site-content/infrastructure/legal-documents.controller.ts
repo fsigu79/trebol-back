@@ -22,8 +22,8 @@ import {
   type LegalDocumentBody,
 } from './site-content.schemas.js';
 
-/** Documentos legales: GET público (trebol-web y admin); editar exige site-content.update. */
-@ApiTags('Sitio web · Legal')
+/** Legal documents: public GET (trebol-web and admin); editing requires site-content.update. */
+@ApiTags('Website · Legal')
 @Controller('site/legal')
 export class LegalDocumentsController {
   constructor(
@@ -32,7 +32,7 @@ export class LegalDocumentsController {
   ) {}
 
   @ApiOperation({
-    summary: 'Banner, fecha y secciones del documento (público)',
+    summary: 'Banner, date and sections of the document (public)',
   })
   @ApiParam({ name: 'kind', enum: LEGAL_DOCUMENT_KINDS })
   @Public()
@@ -44,7 +44,7 @@ export class LegalDocumentsController {
   }
 
   @ApiOperation({
-    summary: 'Edita el banner, la fecha y las secciones del documento',
+    summary: 'Edits the banner, the date and the sections of the document',
   })
   @ApiParam({ name: 'kind', enum: LEGAL_DOCUMENT_KINDS })
   @ApiCookieAuth()

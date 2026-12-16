@@ -2,35 +2,35 @@ import { BusinessRuleError } from '../../../shared/domain/domain.error.js';
 import { assertSafeHref } from './safe-href.js';
 
 /**
- * Tarjeta de "Explore Our Product Lines" en el home: imagen, nombre y el enlace
- * ("View products"). Se editan desde el admin en "Home › Product lines".
+ * "Explore Our Product Lines" card on the home: image, name and the link
+ * ("View products"). Edited in the admin under "Home › Product lines".
  */
 export interface ProductLineContent {
   name: string;
-  /** A dónde lleva la tarjeta. */
+  /** Where the card leads. */
   href: string;
-  /** Texto del enlace, p. ej. "View products". */
+  /** Link text, e.g. "View products". */
   linkLabel: string;
-  /** Solo las activas se muestran en el sitio. */
+  /** Only active ones are shown on the site. */
   isActive: boolean;
 }
 
 export interface ProductLine extends ProductLineContent {
   id: string;
-  /** Orden en la grilla: 0 = primera. */
+  /** Order in the grid: 0 = first. */
   position: number;
   imageKey: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-/** Título y descripción de la sección. */
+/** Section title and description. */
 export interface ProductLinesHeader {
   title: string;
   text: string;
 }
 
-/** La grilla del sitio tiene 4 espacios: [alta] [2 apiladas] [alta]. */
+/** The site grid has 4 slots: [tall] [2 stacked] [tall]. */
 export const MAX_PRODUCT_LINES = 4;
 
 export const PRODUCT_LINES_SECTION_KEY = 'home.product-lines';
@@ -46,9 +46,9 @@ export function normalizeProductLineContent(
   const name = input.name.trim();
   const href = input.href.trim();
   const linkLabel = input.linkLabel.trim();
-  if (!name) throw new BusinessRuleError('El nombre es obligatorio');
-  if (!linkLabel) throw new BusinessRuleError('El texto del enlace es obligatorio');
-  assertSafeHref(href, 'Enlace');
+  if (!name) throw new BusinessRuleError('Name is required');
+  if (!linkLabel) throw new BusinessRuleError('Link text is required');
+  assertSafeHref(href, 'Link');
   return { name, href, linkLabel, isActive: input.isActive };
 }
 
@@ -57,15 +57,15 @@ export function normalizeProductLinesHeader(
 ): ProductLinesHeader {
   const title = input.title.trim();
   const text = input.text.trim();
-  if (!title) throw new BusinessRuleError('El título de la sección es obligatorio');
-  if (!text) throw new BusinessRuleError('La descripción de la sección es obligatoria');
+  if (!title) throw new BusinessRuleError('Section title is required');
+  if (!text) throw new BusinessRuleError('Section description is required');
   return { title, text };
 }
 
 export function assertCanAddProductLine(currentCount: number): void {
   if (currentCount >= MAX_PRODUCT_LINES) {
     throw new BusinessRuleError(
-      `La grilla admite hasta ${MAX_PRODUCT_LINES} líneas. Edita o borra una existente.`,
+      `The grid allows up to ${MAX_PRODUCT_LINES} lines. Edit or delete an existing one.`,
     );
   }
 }

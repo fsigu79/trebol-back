@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-export const userIdSchema = z.uuid({ error: 'id inválido' });
+export const userIdSchema = z.uuid({ error: 'Invalid id' });
 
-/** Reglas de contraseña al crearla o cambiarla (no al iniciar sesión). */
-export const passwordSchema = z.string().min(8, 'Mínimo 8 caracteres').max(128);
+/** Password rules when creating or changing it (not when signing in). */
+export const passwordSchema = z.string().min(8, 'At least 8 characters').max(128);
 
 const profileFields = {
   firstName: z.string().trim().min(1).max(100),

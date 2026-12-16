@@ -11,12 +11,12 @@ import {
 } from '../domain/certifications-section.js';
 import type { CertificationsSectionRepository } from '../domain/certifications-section.repository.js';
 
-/** Lo que se guarda en site_sections.content (JSON). */
+/** What is stored in site_sections.content (JSON). */
 interface StoredCertifications extends CertificationsContent {
   imageKey: string | null;
 }
 
-/** Certificaciones como JSON en site_sections ('home.certifications'). */
+/** Certifications as JSON in site_sections ('home.certifications'). */
 @Injectable()
 export class DrizzleCertificationsSectionRepository implements CertificationsSectionRepository {
   constructor(@InjectDrizzle() private readonly db: Database) {}

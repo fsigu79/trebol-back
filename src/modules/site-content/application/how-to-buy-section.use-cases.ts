@@ -14,9 +14,9 @@ import {
   type HowToBuySectionRepository,
 } from '../domain/how-to-buy-section.repository.js';
 
-/** Lo que reciben trebol-web y el admin. */
+/** What trebol-web and the admin receive. */
 export interface HowToBuySectionView extends HowToBuyContent {
-  /** null = sin imagen propia: el sitio usa la suya por defecto. */
+  /** null = no custom image: the site uses its default. */
   imageUrl: string | null;
   updatedAt: Date | null;
 }
@@ -49,7 +49,7 @@ abstract class HowToBuyUseCase {
   }
 }
 
-/** Público (trebol-web) y admin: la sección tal como está publicada (o la por defecto). */
+/** Public (trebol-web) and admin: the section as published (or the default). */
 @Injectable()
 export class GetHowToBuySectionUseCase extends HowToBuyUseCase {
   async execute(): Promise<HowToBuySectionView> {
@@ -66,7 +66,7 @@ export class UpdateHowToBuySectionUseCase extends HowToBuyUseCase {
 
 @Injectable()
 export class SetHowToBuyImageUseCase extends HowToBuyUseCase {
-  /** `imageKey`: el archivo que el adaptador HTTP acaba de guardar. */
+  /** `imageKey`: the file the HTTP adapter just saved. */
   async execute(imageKey: string): Promise<HowToBuySectionView> {
     let previousKey: string | null;
     let saved: HowToBuySection;
@@ -74,7 +74,7 @@ export class SetHowToBuyImageUseCase extends HowToBuyUseCase {
       previousKey = (await this.current()).imageKey;
       saved = await this.sections.saveImage(imageKey);
     } catch (error) {
-      await this.deleteQuietly(imageKey); // no dejar el archivo nuevo huérfano
+      await this.deleteQuietly(imageKey); // don't leave the new file orphaned
       throw error;
     }
     if (previousKey !== imageKey) await this.deleteQuietly(previousKey);

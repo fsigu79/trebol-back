@@ -8,10 +8,10 @@ import {
   type ProductOption,
 } from './product-option.js';
 
-/** Largo de tallo. `label` es texto libre a propósito: "40 CM", "50-60 CM", "70CM". */
+/** Stem length. `label` is free text on purpose: "40 CM", "50-60 CM", "70CM". */
 export interface StemLengthInput {
   label: string;
-  /** Aclaración opcional (p. ej. "16 inches"); vacío equivale a null. */
+  /** Optional clarification (e.g. "16 inches"); empty means null. */
   detail: string | null;
 }
 
@@ -22,11 +22,11 @@ export function normalizeStemLength(input: {
   detail?: string | null;
 }): StemLengthInput {
   return {
-    label: normalizeRequiredText(input.label, 'La medida', MAX_OPTION_NAME),
-    detail: normalizeOptionalText(input.detail, 'El detalle', MAX_OPTION_DETAIL),
+    label: normalizeRequiredText(input.label, 'Length', MAX_OPTION_NAME),
+    detail: normalizeOptionalText(input.detail, 'Detail', MAX_OPTION_DETAIL),
   };
 }
 
-export const stemLengthInUse = (count?: number) => optionInUse(count, 'este largo de tallo');
+export const stemLengthInUse = (count?: number) => optionInUse(count, 'this stem length');
 export const duplicateStemLength = () =>
-  new ConflictError('Ya existe un largo de tallo con esa medida');
+  new ConflictError('That stem length already exists');

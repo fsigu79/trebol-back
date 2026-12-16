@@ -13,8 +13,8 @@ import {
 
 const role = (overrides: Partial<Role> = {}): Role => ({
   id: 'r1',
-  code: 'VENTAS',
-  name: 'Ventas',
+  code: 'SALES',
+  name: 'Sales',
   description: null,
   isSystem: false,
   permissions: [],
@@ -24,26 +24,26 @@ const role = (overrides: Partial<Role> = {}): Role => ({
   ...overrides,
 });
 
-describe('reglas de roles', () => {
-  it('normaliza el código a mayúsculas', () => {
-    expect(normalizeRoleCode('  jefe_ventas ')).toBe('JEFE_VENTAS');
+describe('role rules', () => {
+  it('normalizes the code to uppercase', () => {
+    expect(normalizeRoleCode('  sales_manager ')).toBe('SALES_MANAGER');
   });
 
-  it('rechaza permisos que no están en el catálogo', () => {
+  it('rejects permissions not in the catalog', () => {
     expect(() => assertPermissionsExist(['users.read'])).not.toThrow();
-    expect(() => assertPermissionsExist(['users.read', 'no.existe'])).toThrow(
+    expect(() => assertPermissionsExist(['users.read', 'does.not-exist'])).toThrow(
       NotFoundError,
     );
   });
 
-  it('no permite editar los permisos de SUPER_ADMIN', () => {
+  it('does not allow editing SUPER_ADMIN permissions', () => {
     expect(() =>
       assertPermissionsEditable(role({ code: 'SUPER_ADMIN' })),
     ).toThrow(BusinessRuleError);
     expect(() => assertPermissionsEditable(role())).not.toThrow();
   });
 
-  it('no permite borrar roles del sistema ni roles asignados', () => {
+  it('does not allow deleting system roles or assigned roles', () => {
     expect(() => assertDeletable(role({ isSystem: true }))).toThrow(
       BusinessRuleError,
     );

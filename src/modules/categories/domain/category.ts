@@ -1,15 +1,15 @@
 import { BusinessRuleError, ConflictError } from '../../../shared/domain/domain.error.js';
 
-/** Categoría de productos (p. ej. "Rosas", "Mix boxes"). Un producto tiene una o ninguna. */
+/** Product category (e.g. "Roses", "Mix boxes"). A product has one or none. */
 export interface Category {
   id: string;
   name: string;
   /**
-   * Desactivada: no se ofrece al asignar categorías y el sitio no muestra su nombre.
-   * Los productos que ya la tienen la conservan.
+   * Inactive: not offered when assigning categories and the site doesn't show its name.
+   * Products that already have it keep it.
    */
   isActive: boolean;
-  /** Cuántos productos la usan. */
+  /** How many products use it. */
   productCount: number;
   createdAt: Date;
   updatedAt: Date;
@@ -17,28 +17,28 @@ export interface Category {
 
 export const MAX_CATEGORY_NAME = 60;
 
-/** Quita espacios sobrantes y valida el largo. */
+/** Removes extra spaces and validates the length. */
 export function normalizeCategoryName(input: string): string {
   const name = input.trim().replace(/\s+/g, ' ');
-  if (!name) throw new BusinessRuleError('El nombre es obligatorio');
+  if (!name) throw new BusinessRuleError('Name is required');
   if (name.length > MAX_CATEGORY_NAME) {
-    throw new BusinessRuleError(`El nombre admite hasta ${MAX_CATEGORY_NAME} caracteres`);
+    throw new BusinessRuleError(`Name allows up to ${MAX_CATEGORY_NAME} characters`);
   }
   return name;
 }
 
-/** Borrarla dejaría productos apuntando a nada: primero hay que cambiarles la categoría. */
+/** Deleting it would leave products pointing at nothing: their category has to change first. */
 export function assertCanDeleteCategory(category: Category): void {
   if (category.productCount > 0) throw categoryInUse(category.productCount);
 }
 
 export function categoryInUse(count?: number): ConflictError {
   const who =
-    count === undefined ? 'Algún producto' : count === 1 ? 'Un producto' : `${count} productos`;
+    count === undefined ? 'A product' : count === 1 ? 'One product' : `${count} products`;
   return new ConflictError(
-    `${who} usa${count && count > 1 ? 'n' : ''} esta categoría. Cámbiales la categoría antes de borrarla.`,
+    `${who} use${count && count > 1 ? '' : 's'} this category. Change their category before deleting it.`,
   );
 }
 
 export const duplicateCategory = () =>
-  new ConflictError('Ya existe una categoría con ese nombre');
+  new ConflictError('A category with that name already exists');

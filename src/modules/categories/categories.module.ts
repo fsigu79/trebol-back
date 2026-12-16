@@ -11,7 +11,7 @@ import { CATEGORY_REPOSITORY } from './domain/category.repository.js';
 import { CategoriesController } from './infrastructure/categories.controller.js';
 import { DrizzleCategoryRepository } from './infrastructure/drizzle-category.repository.js';
 
-/** Categorías de productos: se crean aquí y se asignan desde el editor de productos. */
+/** Product categories: created here and assigned from the product editor. */
 @Module({
   controllers: [CategoriesController],
   providers: [

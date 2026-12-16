@@ -19,8 +19,8 @@ import {
   type CategoryBody,
 } from './categories.schemas.js';
 
-/** Categorías de productos: GET /categories/published es público (trebol-web); el resto, para el admin. */
-@ApiTags('Categorías')
+/** Product categories: GET /categories/published is public (trebol-web); the rest is for the admin. */
+@ApiTags('Categories')
 @Controller('categories')
 export class CategoriesController {
   constructor(
@@ -32,23 +32,23 @@ export class CategoriesController {
     private readonly deleteCategory: DeleteCategoryUseCase,
   ) {}
 
-  @ApiOperation({ summary: 'Categorías activas, por nombre, para el menú del sitio (público)' })
+  @ApiOperation({ summary: 'Active categories, by name, for the site menu (public)' })
   @Public()
   @Get('published')
   async listPublished() {
     return { categories: await this.published.execute() };
   }
 
-  @ApiOperation({ summary: 'Todas las categorías, por nombre, con cuántos productos usan cada una' })
+  @ApiOperation({ summary: 'All categories, by name, with how many products use each one' })
   @ApiCookieAuth()
-  // También la necesita quien edita productos, para el desplegable de categoría.
+  // Product editors need it too, for the category dropdown.
   @RequirePermission(PERMISSIONS.CATEGORIES_READ)
   @Get()
   list() {
     return this.listAll.execute();
   }
 
-  @ApiOperation({ summary: 'Crea una categoría (el nombre no se puede repetir)' })
+  @ApiOperation({ summary: 'Creates a category (the name must be unique)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.CATEGORIES_CREATE)
   @Post()
@@ -56,7 +56,7 @@ export class CategoriesController {
     return this.createCategory.execute(body.name);
   }
 
-  @ApiOperation({ summary: 'Renombra una categoría' })
+  @ApiOperation({ summary: 'Renames a category' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.CATEGORIES_UPDATE)
   @Put(':id')
@@ -67,7 +67,7 @@ export class CategoriesController {
     return this.renameCategory.execute(id, body.name);
   }
 
-  @ApiOperation({ summary: 'Activa o desactiva una categoría (los productos la conservan)' })
+  @ApiOperation({ summary: 'Activates or deactivates a category (products keep it)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.CATEGORIES_UPDATE)
   @Patch(':id/active')
@@ -78,7 +78,7 @@ export class CategoriesController {
     return this.setCategoryActive.execute(id, body.isActive);
   }
 
-  @ApiOperation({ summary: 'Borra una categoría que ningún producto use (si no, 409)' })
+  @ApiOperation({ summary: 'Deletes a category no product uses (otherwise 409)' })
   @ApiCookieAuth()
   @RequirePermission(PERMISSIONS.CATEGORIES_DELETE)
   @Delete(':id')

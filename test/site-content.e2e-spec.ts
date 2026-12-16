@@ -1,6 +1,6 @@
 /**
- * E2E del hero (carrusel) del home: la app real (guards, validación, subida, almacenamiento en disco,
- * servido de imágenes), con repositorios en memoria en lugar de PostgreSQL.
+ * Home hero (carousel) E2E: the real app (guards, validation, upload, disk storage,
+ * image serving), with in-memory repositories instead of PostgreSQL.
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,13 +15,13 @@ import { InMemoryHeroSlideRepository } from '../src/modules/site-content/testing
 const storageRoot = mkdtempSync(join(tmpdir(), 'trebol-e2e-'));
 Object.assign(process.env, {
   NODE_ENV: 'test',
-  DATABASE_URL: 'postgresql://e2e:e2e@127.0.0.1:1/e2e', // nunca se usa: no hay consultas reales
+  DATABASE_URL: 'postgresql://e2e:e2e@127.0.0.1:1/e2e', // never used: there are no real queries
   APP_URL: 'http://api.test',
   STORAGE_ROOT: storageRoot,
   CORS_ORIGINS: 'http://localhost:4200,http://localhost:4201',
 });
 
-// Se importan después de fijar el entorno: ConfigModule lo valida al cargar.
+// Imported after setting the environment: ConfigModule validates it on load.
 const { AppModule } = await import('../src/app.module.js');
 const { configureApp } = await import('../src/app.setup.js');
 const { AUTH_USER_REPOSITORY } = await import('../src/modules/auth/domain/auth-user.repository.js');
@@ -32,7 +32,7 @@ const { HERO_SLIDE_REPOSITORY } = await import(
   '../src/modules/site-content/domain/hero-slide.repository.js'
 );
 
-/** PNG 1×1 válido. */
+/** Valid 1×1 PNG. */
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
@@ -59,7 +59,7 @@ const USERS: Record<string, AuthUser> = {
   },
 };
 
-describe('Hero del home, slides (e2e)', () => {
+describe('Home hero, slides (e2e)', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
   let slides: InMemoryHeroSlideRepository;
@@ -84,7 +84,7 @@ describe('Hero del home, slides (e2e)', () => {
         findActiveById: async (id: string) =>
           Object.values(USERS).find((u) => u.id === id) ?? null,
       })
-      // Sin registrar un almacén propio, @nestjs/authentication usa el de memoria.
+      // Without registering its own store, @nestjs/authentication uses the in-memory one.
       .overrideProvider(DrizzleSessionStore)
       .useValue({})
       .compile();
@@ -109,12 +109,12 @@ describe('Hero del home, slides (e2e)', () => {
 
   const ids: string[] = [];
 
-  it('GET público: sin slides devuelve una lista vacía', async () => {
+  it('public GET: with no slides returns an empty list', async () => {
     const res = await http.get(BASE).expect(200);
     expect(res.body).toEqual({ slides: [] });
   });
 
-  it('crear, editar, borrar y ordenar exigen sesión (401) y el permiso (403)', async () => {
+  it('create, edit, delete and reorder require a session (401) and the permission (403)', async () => {
     const someId = '00000000-0000-4000-8000-000000000123';
     await http.get(`${BASE}/slides`).expect(401);
     await http.post(`${BASE}/slides`).send(body('X')).expect(401);
@@ -126,7 +126,7 @@ describe('Hero del home, slides (e2e)', () => {
     expect(slides.slides.size).toBe(0);
   });
 
-  it('valida el cuerpo (400) y bloquea enlaces peligrosos (422)', async () => {
+  it('validates the body (400) and blocks dangerous links (422)', async () => {
     await http.post(`${BASE}/slides`).set(auth('admin')).send({ ...body('X'), title: '' }).expect(400);
     await http.post(`${BASE}/slides`).set(auth('admin')).send({ ...body('X'), extra: 1 }).expect(400);
     const res = await http
@@ -134,43 +134,43 @@ describe('Hero del home, slides (e2e)', () => {
       .set(auth('admin'))
       .send({ ...body('X'), primaryCta: { label: 'X', href: 'javascript:alert(1)' } })
       .expect(422);
-    expect(res.body.message).toMatch(/Botón principal/);
-    await http.get(`${BASE}/slides/no-es-uuid`).set(auth('admin')).expect(400);
+    expect(res.body.message).toMatch(/Primary button/);
+    await http.get(`${BASE}/slides/not-a-uuid`).set(auth('admin')).expect(400);
   });
 
-  it('crea varios slides en orden; el público solo ve los activos', async () => {
-    for (const [title, active] of [['Uno', true], ['Dos', false], ['Tres', true]] as const) {
+  it('creates several slides in order; the public only sees active ones', async () => {
+    for (const [title, active] of [['One', true], ['Two', false], ['Three', true]] as const) {
       const res = await http.post(`${BASE}/slides`).set(auth('admin')).send(body(title, active)).expect(201);
       expect(res.body).toMatchObject({ ...body(title, active), imageUrl: null });
       ids.push(res.body.id);
     }
     const all = await http.get(`${BASE}/slides`).set(auth('admin')).expect(200);
-    expect(all.body.map((s: { title: string }) => s.title)).toEqual(['Uno', 'Dos', 'Tres']);
+    expect(all.body.map((s: { title: string }) => s.title)).toEqual(['One', 'Two', 'Three']);
 
     const pub = await http.get(BASE).expect(200);
-    expect(pub.body.slides.map((s: { title: string }) => s.title)).toEqual(['Uno', 'Tres']);
+    expect(pub.body.slides.map((s: { title: string }) => s.title)).toEqual(['One', 'Three']);
   });
 
-  it('edita un slide (y activarlo lo publica)', async () => {
-    const res = await http.put(`${BASE}/slides/${ids[1]}`).set(auth('admin')).send(body('Dos editado')).expect(200);
-    expect(res.body).toMatchObject({ title: 'Dos editado', isActive: true, position: 1 });
+  it('edits a slide (and activating it publishes it)', async () => {
+    const res = await http.put(`${BASE}/slides/${ids[1]}`).set(auth('admin')).send(body('Two edited')).expect(200);
+    expect(res.body).toMatchObject({ title: 'Two edited', isActive: true, position: 1 });
     const pub = await http.get(BASE).expect(200);
-    expect(pub.body.slides.map((s: { title: string }) => s.title)).toEqual(['Uno', 'Dos editado', 'Tres']);
+    expect(pub.body.slides.map((s: { title: string }) => s.title)).toEqual(['One', 'Two edited', 'Three']);
   });
 
-  it('reordena; un orden incompleto da 422', async () => {
+  it('reorders; an incomplete order gives 422', async () => {
     const res = await http.put(`${BASE}/order`).set(auth('admin')).send({ ids: [ids[2], ids[0], ids[1]] }).expect(200);
-    expect(res.body.map((s: { title: string }) => s.title)).toEqual(['Tres', 'Uno', 'Dos editado']);
+    expect(res.body.map((s: { title: string }) => s.title)).toEqual(['Three', 'One', 'Two edited']);
     await http.put(`${BASE}/order`).set(auth('admin')).send({ ids: [ids[0]] }).expect(422);
   });
 
-  it('subir imagen: sin permiso no escribe nada', async () => {
+  it('image upload: without permission nothing is written', async () => {
     await http.post(`${BASE}/slides/${ids[0]}/image`).attach('image', PNG, 'hero.png').expect(401);
     await http.post(`${BASE}/slides/${ids[0]}/image`).set(auth('viewer')).attach('image', PNG, 'hero.png').expect(403);
     expect(slides.slides.get(ids[0])?.imageKey).toBeNull();
   });
 
-  it('subir imagen: rechaza no-imágenes (415), muy grandes (413), ausentes (400) y slides inexistentes (404)', async () => {
+  it('image upload: rejects non-images (415), too large (413), missing (400) and nonexistent slides (404)', async () => {
     const url = `${BASE}/slides/${ids[0]}/image`;
     await http.post(url).set(auth('admin')).attach('image', Buffer.from('<script>alert(1)</script>'), 'fake.png').expect(415);
     await http
@@ -188,9 +188,9 @@ describe('Hero del home, slides (e2e)', () => {
 
   const imagePath: Record<string, string> = {};
 
-  it('cada slide tiene su propia imagen, servida en /media', async () => {
+  it('each slide has its own image, served at /media', async () => {
     for (const id of [ids[0], ids[2]]) {
-      const res = await http.post(`${BASE}/slides/${id}/image`).set(auth('admin')).attach('image', PNG, 'foto.png').expect(200);
+      const res = await http.post(`${BASE}/slides/${id}/image`).set(auth('admin')).attach('image', PNG, 'photo.png').expect(200);
       expect(res.body.imageUrl).toMatch(/^http:\/\/api\.test\/media\/site\/home\/hero\/[a-f0-9-]{36}\.png$/);
       imagePath[id] = new URL(res.body.imageUrl).pathname;
     }
@@ -204,8 +204,8 @@ describe('Hero del home, slides (e2e)', () => {
     expect(pub.body.slides.filter((s: { imageUrl: string | null }) => s.imageUrl)).toHaveLength(2);
   });
 
-  it('reemplazar la imagen borra la anterior; quitarla la borra', async () => {
-    const res = await http.post(`${BASE}/slides/${ids[0]}/image`).set(auth('admin')).attach('image', PNG, 'otra.png').expect(200);
+  it('replacing the image deletes the previous one; removing it deletes it', async () => {
+    const res = await http.post(`${BASE}/slides/${ids[0]}/image`).set(auth('admin')).attach('image', PNG, 'other.png').expect(200);
     await http.get(imagePath[ids[0]]).expect(404);
     const newPath = new URL(res.body.imageUrl).pathname;
 
@@ -214,16 +214,16 @@ describe('Hero del home, slides (e2e)', () => {
     await http.get(newPath).expect(404);
   });
 
-  it('borrar un slide borra su imagen y lo saca del sitio', async () => {
+  it('deleting a slide deletes its image and removes it from the site', async () => {
     await http.delete(`${BASE}/slides/${ids[2]}`).set(auth('admin')).expect(204);
     await http.get(imagePath[ids[2]]).expect(404);
     await http.delete(`${BASE}/slides/${ids[2]}`).set(auth('admin')).expect(404);
     const pub = await http.get(BASE).expect(200);
-    expect(pub.body.slides.map((s: { title: string }) => s.title)).toEqual(['Uno', 'Dos editado']);
+    expect(pub.body.slides.map((s: { title: string }) => s.title)).toEqual(['One', 'Two edited']);
   });
 
-  it('/media no sirve rutas inventadas', async () => {
+  it('/media does not serve made-up paths', async () => {
     await http.get('/media/../../.env').expect((r) => expect([400, 404]).toContain(r.status));
-    await http.get('/media/site/home/hero/no-existe.png').expect(400);
+    await http.get('/media/site/home/hero/missing.png').expect(400);
   });
 });

@@ -4,7 +4,7 @@ import { RequirePermission } from '../../auth/infrastructure/require-permission.
 import { ListPermissionsUseCase } from '../application/list-permissions.use-case.js';
 import { PERMISSIONS } from '../domain/permission-catalog.js';
 
-@ApiTags('Permisos')
+@ApiTags('Permissions')
 @ApiCookieAuth()
 @Controller('permissions')
 export class PermissionsController {

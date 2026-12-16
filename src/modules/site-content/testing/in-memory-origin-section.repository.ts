@@ -5,7 +5,7 @@ import {
 } from '../domain/origin-section.js';
 import type { OriginSectionRepository } from '../domain/origin-section.repository.js';
 
-/** Para pruebas (unitarias y e2e): mismo contrato que el repositorio Drizzle. */
+/** For tests (unit and e2e): same contract as the Drizzle repository. */
 export class InMemoryOriginSectionRepository implements OriginSectionRepository {
   stored: OriginSection | null = null;
 

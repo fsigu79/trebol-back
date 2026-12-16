@@ -2,8 +2,8 @@ import { BusinessRuleError } from '../../../shared/domain/domain.error.js';
 import { assertSafeHref } from './safe-href.js';
 
 /**
- * Sección "How to buy" del home: título, texto, imagen, botón y los caminos para comprar
- * (título y texto de cada uno). Se edita desde el admin en "Home › How to buy".
+ * Home "How to buy" section: title, text, image, button and the paths to buy
+ * (title and text of each). Edited in the admin under "Home › How to buy".
  */
 export interface HowToBuyPath {
   title: string;
@@ -14,14 +14,14 @@ export interface HowToBuyContent {
   title: string;
   text: string;
   cta: { label: string; href: string };
-  /** En orden; el sitio los muestra en dos columnas. */
+  /** In order; the site shows them in two columns. */
   items: HowToBuyPath[];
 }
 
 export interface HowToBuySection extends HowToBuyContent {
-  /** null = sin imagen propia (el sitio usa la suya por defecto). */
+  /** null = no custom image (the site uses its default). */
   imageKey: string | null;
-  /** null = nunca se editó: es el contenido por defecto. */
+  /** null = never edited: it's the default content. */
   updatedAt: Date | null;
 }
 
@@ -38,7 +38,7 @@ export const HOW_TO_BUY_LIMITS = {
   pathText: 400,
 } as const;
 
-/** Lo que el sitio muestra hoy: es lo que se devuelve hasta que se edite. */
+/** What the site shows today: returned until it is edited. */
 export const DEFAULT_HOW_TO_BUY: HowToBuySection = {
   title: 'Two Paths to Your First Order',
   text: 'Whether you already import from Ecuador or are new to importing, our sales team will guide you through the next steps.',
@@ -62,21 +62,21 @@ export function normalizeHowToBuyContent(input: HowToBuyContent): HowToBuyConten
   const text = input.text.trim();
   const label = input.cta.label.trim();
   const href = input.cta.href.trim();
-  if (!title) throw new BusinessRuleError('El título es obligatorio');
-  if (!text) throw new BusinessRuleError('El texto es obligatorio');
-  if (!label) throw new BusinessRuleError('El texto del botón es obligatorio');
-  assertSafeHref(href, 'Botón');
+  if (!title) throw new BusinessRuleError('Title is required');
+  if (!text) throw new BusinessRuleError('Text is required');
+  if (!label) throw new BusinessRuleError('Button text is required');
+  assertSafeHref(href, 'Button');
   if (input.items.length === 0) {
-    throw new BusinessRuleError('Agrega al menos un camino');
+    throw new BusinessRuleError('Add at least one path');
   }
   if (input.items.length > MAX_HOW_TO_BUY_PATHS) {
-    throw new BusinessRuleError(`La sección admite hasta ${MAX_HOW_TO_BUY_PATHS} caminos`);
+    throw new BusinessRuleError(`The section allows up to ${MAX_HOW_TO_BUY_PATHS} paths`);
   }
   const items = input.items.map((item, i) => {
     const pathTitle = item.title.trim();
     const pathText = item.text.trim();
     if (!pathTitle || !pathText) {
-      throw new BusinessRuleError(`El camino ${i + 1} necesita título y texto`);
+      throw new BusinessRuleError(`Path ${i + 1} needs a title and text`);
     }
     return { title: pathTitle, text: pathText };
   });

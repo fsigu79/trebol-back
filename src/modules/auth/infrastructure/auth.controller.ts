@@ -33,10 +33,10 @@ const loginSchema = z.strictObject({
 type Login = z.infer<typeof loginSchema>;
 
 /**
- * Sesión del admin con cookie: `__Host-sid` (HttpOnly, Secure, SameSite=Strict). El navegador la
- * envía solo; ningún token queda al alcance de JavaScript.
+ * Admin session with a cookie: `__Host-sid` (HttpOnly, Secure, SameSite=Strict). The browser sends
+ * it on its own; no token is ever reachable from JavaScript.
  */
-@ApiTags('Autenticación')
+@ApiTags('Authentication')
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -47,8 +47,8 @@ export class AuthController {
   ) {}
 
   /**
-   * Abre la sesión (Set-Cookie) y devuelve { user }. Límites: 5 intentos por minuto por IP, y
-   * por cuenta 5 fallos por IP y 20 en total cada 15 minutos (429 con Retry-After).
+   * Opens the session (Set-Cookie) and returns { user }. Limits: 5 attempts per minute per IP, and
+   * per account 5 failures per IP and 20 in total every 15 minutes (429 with Retry-After).
    */
   @Public()
   @Post('login')
@@ -64,21 +64,21 @@ export class AuthController {
     if (waitMs > 0) {
       response.setHeader('Retry-After', String(Math.ceil(waitMs / 1000)));
       throw new HttpException(
-        'Demasiados intentos fallidos. Espera unos minutos e inténtalo de nuevo.',
+        'Too many failed attempts. Wait a few minutes and try again.',
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
     const userId = await this.validateCredentials.execute(email, body.password);
     if (!userId) {
       this.attempts.recordFailure(email, ip);
-      throw new UnauthorizedException('Email o contraseña incorrectos');
+      throw new UnauthorizedException('Incorrect email or password');
     }
     this.attempts.recordSuccess(email, ip);
     await this.signInService.signIn(userId, { method: 'password' });
     return { user: await this.users.findActiveById(userId) };
   }
 
-  /** Cierra la sesión de este navegador y borra la cookie. Sin sesión, responde igual. */
+  /** Ends this browser's session and clears the cookie. Responds the same without a session. */
   @Public()
   @Post('logout')
   @HttpCode(204)
@@ -86,7 +86,7 @@ export class AuthController {
     await this.signInService.signOut();
   }
 
-  /** El usuario actual con sus roles y permisos: el frontend arma el menú y los guards con esto. */
+  /** The current user with their roles and permissions: the frontend builds the menu and guards from this. */
   @ApiCookieAuth()
   @Can.Anyone()
   @Get('me')

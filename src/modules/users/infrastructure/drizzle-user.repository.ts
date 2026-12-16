@@ -32,7 +32,7 @@ import type { RoleGrant } from '../../permissions/domain/access-rules.js';
 import type { NewUser, User, UserChanges, UserFilter } from '../domain/user.js';
 import type { UserRepository } from '../domain/user.repository.js';
 
-/** Todas las columnas menos password_hash: el hash nunca sale de este repositorio salvo en findPasswordHash. */
+/** All columns except password_hash: the hash never leaves this repository except in findPasswordHash. */
 const userColumns = {
   id: users.id,
   email: users.email,
@@ -194,7 +194,7 @@ export class DrizzleUserRepository implements UserRepository {
     return [...grants.values()];
   }
 
-  /** Los roles de todos los usuarios en una sola consulta (sin N+1). */
+  /** The roles of all users in a single query (no N+1). */
   private async withRoles(rows: Omit<User, 'roles'>[]): Promise<User[]> {
     if (rows.length === 0) return [];
     const links = await this.db
@@ -221,15 +221,15 @@ export class DrizzleUserRepository implements UserRepository {
     }));
   }
 
-  /** Traduce las restricciones de PostgreSQL a errores del dominio. */
+  /** Maps PostgreSQL constraints to domain errors. */
   private async translateErrors<T>(operation: () => Promise<T>): Promise<T> {
     try {
       return await operation();
     } catch (error) {
       if (uniqueViolation(error))
-        throw new ConflictError('Ya existe un usuario con ese email');
+        throw new ConflictError('A user with that email already exists');
       if (foreignKeyViolation(error))
-        throw new NotFoundError('Uno o más roles no existen');
+        throw new NotFoundError('One or more roles do not exist');
       throw error;
     }
   }

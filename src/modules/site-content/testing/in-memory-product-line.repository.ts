@@ -10,7 +10,7 @@ import type {
   ProductLinesHeaderRepository,
 } from '../domain/product-line.repository.js';
 
-/** Para pruebas (unitarias y e2e): mismo contrato que los repositorios Drizzle. */
+/** For tests (unit and e2e): same contract as the Drizzle repositories. */
 export class InMemoryProductLineRepository implements ProductLineRepository {
   readonly lines = new Map<string, ProductLine>();
 

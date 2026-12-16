@@ -4,9 +4,9 @@ import type {
   LegalDocumentKind,
 } from './legal-document.js';
 
-/** Puerto de persistencia de los documentos legales. */
+/** Persistence port for the legal documents. */
 export interface LegalDocumentRepository {
-  /** null si nunca se editó. */
+  /** null if it was never edited. */
   find(kind: LegalDocumentKind): Promise<LegalDocument | null>;
   save(
     kind: LegalDocumentKind,
