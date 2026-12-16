@@ -249,7 +249,21 @@ describe('Solicitudes de cotización (e2e)', () => {
     const detail = await http.get(`/api/quote-requests/${quoteId}`).set(auth('reader')).expect(200);
     expect(detail.body).toMatchObject({ id: quoteId, number, reference, type: 'quote', phone: '+13055550123', importsFromEcuador: true });
     expect(detail.body.items).toEqual([
-      { productId, productName: 'Freedom Rose', productSlug: 'freedom-rose', categoryName: null },
+      {
+        productId,
+        productName: 'Freedom Rose',
+        productSlug: 'freedom-rose',
+        categoryName: null,
+        product: {
+          id: productId,
+          isPublished: true,
+          imageUrl: expect.any(String),
+          colors: [],
+          stemLengths: [],
+          boxes: [],
+          specs: [],
+        },
+      },
     ]);
     await http.get(`/api/quote-requests/${UNKNOWN}`).set(auth('reader')).expect(404);
     await http.get('/api/quote-requests/no-uuid').set(auth('reader')).expect(400);

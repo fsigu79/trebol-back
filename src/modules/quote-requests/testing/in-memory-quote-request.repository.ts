@@ -15,7 +15,7 @@ import type {
   QuoteRequestQuery,
   QuoteRequestRepository,
 } from '../domain/quote-request.repository.js';
-import type { ProductCatalog, QuotableProduct } from '../domain/product-catalog.port.js';
+import type { ProductCatalog, QuotableProduct, QuotedProductReference } from '../domain/product-catalog.port.js';
 import {
   monthKey,
   type QuoteRequestActivity,
@@ -137,6 +137,19 @@ export class InMemoryProductCatalog implements ProductCatalog {
     return ids.flatMap((id) => {
       const p = this.published.get(id);
       return p ? [{ ...p }] : [];
+    });
+  }
+
+  /** Ficha actual de los productos de `published` (publicados, con opciones vacías salvo `references`). */
+  readonly references = new Map<string, QuotedProductReference>();
+
+  async findReferences(ids: string[]): Promise<QuotedProductReference[]> {
+    return ids.flatMap((id) => {
+      const custom = this.references.get(id);
+      if (custom) return [structuredClone(custom)];
+      return this.published.has(id)
+        ? [{ id, isPublished: true, imageUrl: null, colors: [], stemLengths: [], boxes: [], specs: [] }]
+        : [];
     });
   }
 }

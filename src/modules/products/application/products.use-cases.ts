@@ -240,6 +240,47 @@ export class FindPublishedProductsUseCase extends ProductUseCase {
   }
 }
 
+/**
+ * Ficha actual de un producto, tal como la vería el cliente en el sitio (solo opciones activas),
+ * más si hoy está publicado. Para otros módulos (se exporta desde ProductsModule).
+ */
+export interface ProductReferenceView {
+  id: string;
+  /** Activo y con foto: hoy se ve en el sitio. */
+  isPublished: boolean;
+  /** La foto principal, o null si no tiene. */
+  imageUrl: string | null;
+  colors: { name: string; hex: string }[];
+  stemLengths: { label: string; detail: string | null }[];
+  boxes: { name: string; detail: string | null; stemsPerBox: number }[];
+  specs: ProductSpec[];
+}
+
+/**
+ * Para otros módulos (se exporta desde ProductsModule): la ficha actual de esos ids, publicados
+ * o no. Los que no existen se omiten.
+ */
+@Injectable()
+export class FindProductReferencesUseCase extends ProductUseCase {
+  async execute(ids: string[]): Promise<ProductReferenceView[]> {
+    if (!ids.length) return [];
+    return (await this.products.findByIds([...new Set(ids)])).map((p) => {
+      const { colors, stemLengths } = publicOptions(p);
+      return {
+        id: p.id,
+        isPublished: isPublished(p),
+        imageUrl: p.images.length ? this.media.url(p.images[0].key) : null,
+        colors: colors.map(({ name, hex }) => ({ name, hex })),
+        stemLengths: stemLengths.map(({ label, detail }) => ({ label, detail })),
+        boxes: p.boxes
+          .filter((b) => b.isActive)
+          .map(({ name, detail, stemsPerBox }) => ({ name, detail, stemsPerBox })),
+        specs: p.specs.map(({ label, value }) => ({ label, value })),
+      };
+    });
+  }
+}
+
 export interface SlugAvailabilityView {
   /** El slug ya normalizado (recortado y en minúsculas), como se guardaría. */
   slug: string;

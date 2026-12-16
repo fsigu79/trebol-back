@@ -1,4 +1,5 @@
 import { BusinessRuleError, NotFoundError } from '../../../shared/domain/domain.error.js';
+import type { QuotedProductReference } from './product-catalog.port.js';
 
 /** Estado de seguimiento que maneja el admin. Toda solicitud nace 'new'. */
 export const QUOTE_REQUEST_STATUSES = ['new', 'in_progress', 'closed'] as const;
@@ -77,6 +78,16 @@ export interface QuoteRequestSummary extends NewQuoteRequest {
 export interface QuoteRequest extends QuoteRequestSummary {
   /** En el orden en que los eligió. */
   items: QuoteRequestItem[];
+}
+
+/** Un producto de la solicitud con su ficha actual del catálogo (null si se borró). */
+export interface QuoteRequestItemDetail extends QuoteRequestItem {
+  product: QuotedProductReference | null;
+}
+
+/** Lo que ve el admin al abrir una solicitud: los productos con su ficha actual. */
+export interface QuoteRequestDetail extends QuoteRequestSummary {
+  items: QuoteRequestItemDetail[];
 }
 
 /** Cuántas solicitudes hay en cada estado (para las pestañas del admin). */

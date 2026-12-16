@@ -12,6 +12,7 @@ import {
   CheckProductSlugUseCase,
   CreateProductUseCase,
   DeleteProductUseCase,
+  FindProductReferencesUseCase,
   FindPublishedProductsUseCase,
   GetCatalogProductUseCase,
   ListPublishedProductsUseCase,
@@ -41,6 +42,7 @@ function setup() {
     detail: new GetCatalogProductUseCase(repo, media),
     slugCheck: new CheckProductSlugUseCase(repo, media),
     findPublished: new FindPublishedProductsUseCase(repo, media),
+    findReferences: new FindProductReferencesUseCase(repo, media),
   };
 }
 
@@ -468,5 +470,40 @@ describe('Productos', () => {
       { id: old.id, name: 'Old', slug: 'old', categoryName: null },
     ]);
     expect(await findPublished.execute([])).toEqual([]);
+  });
+
+  it('FindReferences (detalle de cotización): ficha actual publicada o no, solo opciones activas', async () => {
+    const { create, update, addImage, findReferences, repo } = setup();
+    repo.colors.set('rojo', { name: 'Rojo intenso', hex: '#B91C1C', isActive: true });
+    repo.colors.set('viejo', { name: 'Viejo', hex: '#000000', isActive: true });
+    repo.stemLengths.set('l60', { label: '60 cm', detail: null, isActive: true });
+    repo.boxTypes.set('qb', { name: 'QB', detail: 'Quarter box', isActive: true });
+    const rose = await create.execute({
+      name: 'Rose',
+      isActive: false,
+      colorIds: ['rojo', 'viejo'],
+      stemLengthIds: ['l60'],
+      boxes: [{ boxTypeId: 'qb', stemsPerBox: 100 }],
+      specs: [{ label: 'Head size', value: '5.5 - 6.0 cm' }],
+    });
+    const draft = await create.execute({ name: 'Draft', isActive: false });
+    await addImage.execute(rose.id, 'products/r.png');
+    await update.execute(rose.id, { name: 'Rose', isActive: true });
+    repo.colors.get('viejo')!.isActive = false;
+
+    const found = await findReferences.execute([rose.id, draft.id, 'no-existe', rose.id]);
+    expect(found).toEqual([
+      {
+        id: rose.id,
+        isPublished: true,
+        imageUrl: expect.stringContaining('products/r.png'),
+        colors: [{ name: 'Rojo intenso', hex: '#B91C1C' }],
+        stemLengths: [{ label: '60 cm', detail: null }],
+        boxes: [{ name: 'QB', detail: 'Quarter box', stemsPerBox: 100 }],
+        specs: [{ label: 'Head size', value: '5.5 - 6.0 cm' }],
+      },
+      { id: draft.id, isPublished: false, imageUrl: null, colors: [], stemLengths: [], boxes: [], specs: [] },
+    ]);
+    expect(await findReferences.execute([])).toEqual([]);
   });
 });

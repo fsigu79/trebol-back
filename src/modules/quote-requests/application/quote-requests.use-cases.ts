@@ -11,6 +11,7 @@ import {
   type QuoteRequest,
   type QuoteRequestContact,
   type QuoteRequestCounts,
+  type QuoteRequestDetail,
   type QuoteRequestItem,
   type QuoteRequestStatus,
   type QuoteRequestSummary,
@@ -129,26 +130,49 @@ export class ListQuoteRequestsUseCase {
   }
 }
 
+/** A cada producto pedido le agrega su ficha actual del catálogo (null si ya no existe). */
+async function withProductReferences(quote: QuoteRequest, catalog: ProductCatalog): Promise<QuoteRequestDetail> {
+  const ids = uniqueInOrder(quote.items.flatMap((item) => (item.productId ? [item.productId] : [])));
+  const references = new Map((await catalog.findReferences(ids)).map((p) => [p.id, p]));
+  return {
+    ...quote,
+    items: quote.items.map((item) => ({
+      ...item,
+      product: (item.productId && references.get(item.productId)) || null,
+    })),
+  };
+}
+
+/** Admin: una solicitud con la ficha actual de cada producto pedido. */
 @Injectable()
 export class GetQuoteRequestUseCase {
-  constructor(@Inject(QUOTE_REQUEST_REPOSITORY) private readonly quotes: QuoteRequestRepository) {}
+  constructor(
+    @Inject(QUOTE_REQUEST_REPOSITORY) private readonly quotes: QuoteRequestRepository,
+    @Inject(PRODUCT_CATALOG) private readonly catalog: ProductCatalog,
+  ) {}
 
-  async execute(id: string): Promise<QuoteRequest> {
+  async execute(id: string): Promise<QuoteRequestDetail> {
     const quote = await this.quotes.findById(id);
     if (!quote) throw quoteRequestNotFound();
-    return quote;
+    return withProductReferences(quote, this.catalog);
   }
 }
 
-/** Admin: mueve la solicitud entre 'new', 'in_progress' y 'closed' (en cualquier sentido). */
+/**
+ * Admin: mueve la solicitud entre 'new', 'in_progress' y 'closed' (en cualquier sentido).
+ * Responde igual que GET, con la ficha de los productos, para que el admin la reemplace tal cual.
+ */
 @Injectable()
 export class UpdateQuoteRequestStatusUseCase {
-  constructor(@Inject(QUOTE_REQUEST_REPOSITORY) private readonly quotes: QuoteRequestRepository) {}
+  constructor(
+    @Inject(QUOTE_REQUEST_REPOSITORY) private readonly quotes: QuoteRequestRepository,
+    @Inject(PRODUCT_CATALOG) private readonly catalog: ProductCatalog,
+  ) {}
 
-  async execute(id: string, status: QuoteRequestStatus): Promise<QuoteRequest> {
+  async execute(id: string, status: QuoteRequestStatus): Promise<QuoteRequestDetail> {
     const quote = await this.quotes.updateStatus(id, status);
     if (!quote) throw quoteRequestNotFound();
-    return quote;
+    return withProductReferences(quote, this.catalog);
   }
 }
 

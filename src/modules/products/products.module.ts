@@ -5,6 +5,7 @@ import {
   CheckProductSlugUseCase,
   CreateProductUseCase,
   DeleteProductUseCase,
+  FindProductReferencesUseCase,
   FindPublishedProductsUseCase,
   GetCatalogProductUseCase,
   GetProductUseCase,
@@ -40,8 +41,9 @@ import { ProductsController } from './infrastructure/products.controller.js';
     RemoveProductImageUseCase,
     ReorderProductImagesUseCase,
     FindPublishedProductsUseCase,
+    FindProductReferencesUseCase,
   ],
-  // Las cotizaciones validan y copian los productos elegidos con este caso de uso.
-  exports: [FindPublishedProductsUseCase],
+  // Las cotizaciones validan y copian los productos elegidos, y el admin ve su ficha actual.
+  exports: [FindPublishedProductsUseCase, FindProductReferencesUseCase],
 })
 export class ProductsModule {}

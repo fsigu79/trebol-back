@@ -29,8 +29,8 @@ function setup() {
     catalog,
     submit: new SubmitQuoteRequestUseCase(repo, catalog),
     list: new ListQuoteRequestsUseCase(repo),
-    get: new GetQuoteRequestUseCase(repo),
-    setStatus: new UpdateQuoteRequestStatusUseCase(repo),
+    get: new GetQuoteRequestUseCase(repo, catalog),
+    setStatus: new UpdateQuoteRequestStatusUseCase(repo, catalog),
     remove: new DeleteQuoteRequestUseCase(repo),
     stats: new GetQuoteRequestStatsUseCase(repo),
   };
@@ -59,10 +59,35 @@ describe('Solicitudes de cotización', () => {
     catalog.published.get(ROSE)!.name = 'Renamed';
     const quote = await get.execute(res.id);
     expect(quote).toMatchObject({ type: 'quote', firstName: 'Jane', company: 'Bloom & Co', status: 'new', itemCount: 2 });
-    expect(quote.items).toEqual([
+    expect(quote.items.map(({ product: _, ...copy }) => copy)).toEqual([
       { productId: MIX, productName: 'Mix Box', productSlug: 'mix-box', categoryName: null },
       { productId: ROSE, productName: 'Freedom Rose', productSlug: 'freedom-rose', categoryName: 'Roses' },
     ]);
+  });
+
+  it('al abrirla y al cambiar su estado trae la ficha actual de cada producto (null si se borró)', async () => {
+    const { submit, get, setStatus, catalog } = setup();
+    const res = await submit.execute(input({ productIds: [ROSE, MIX] }));
+    const rose = {
+      id: ROSE,
+      isPublished: false,
+      imageUrl: 'https://cdn/rose.png',
+      colors: [{ name: 'Rojo intenso', hex: '#B91C1C' }],
+      stemLengths: [{ label: '60 cm', detail: null }],
+      boxes: [{ name: 'QB', detail: 'Quarter box', stemsPerBox: 100 }],
+      specs: [{ label: 'Head size', value: '5.5 - 6.0 cm' }],
+    };
+    catalog.references.set(ROSE, rose);
+    catalog.published.delete(MIX);
+    const findReferences = vi.spyOn(catalog, 'findReferences');
+
+    const quote = await get.execute(res.id);
+    expect(quote.items.map((i) => [i.productId, i.product])).toEqual([
+      [ROSE, rose],
+      [MIX, null],
+    ]);
+    expect(findReferences).toHaveBeenCalledWith([ROSE, MIX]);
+    expect((await setStatus.execute(res.id, 'in_progress')).items[0].product).toEqual(rose);
   });
 
   it('numera cotizaciones y mensajes de contacto en una sola serie; el número no se reutiliza al borrar', async () => {
