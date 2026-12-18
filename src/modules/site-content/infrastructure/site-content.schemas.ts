@@ -7,6 +7,7 @@ import { CONTACT_LIMITS, MAX_SALES_PEOPLE } from '../domain/contact-page.js';
 import { FARM_IMAGE_SLOTS, FARM_LIMITS } from '../domain/farm-page.js';
 import { QUALITY_IMAGE_SLOTS, QUALITY_LIMITS, QUALITY_STEP_ICONS } from '../domain/quality-page.js';
 import { HOW_TO_BUY_LIMITS, HOW_TO_BUY_STEP_ICONS } from '../domain/how-to-buy-page.js';
+import { FAQ_LIMITS } from '../domain/faq-page.js';
 import {
   LEGAL_DOCUMENT_KINDS,
   LEGAL_LIMITS,
@@ -379,3 +380,34 @@ export const howToBuyPageSchema = z.strictObject({
   }),
 });
 export type HowToBuyPageBody = z.infer<typeof howToBuyPageSchema>;
+
+/** PUT of the FAQ page. The domain checks the counts and that titles and questions don't repeat. */
+export const faqPageSchema = z.strictObject({
+  banner: z.strictObject({
+    title: z.string().trim().min(1, 'Banner title is required').max(FAQ_LIMITS.bannerTitle),
+    subtitle: z.string().trim().max(FAQ_LIMITS.bannerSubtitle),
+  }),
+  sections: z
+    .array(
+      z.strictObject({
+        title: z.string().trim().min(1, 'Section title is required').max(FAQ_LIMITS.title),
+        items: z
+          .array(
+            z.strictObject({
+              question: z.string().trim().min(1, 'Question is required').max(FAQ_LIMITS.question),
+              answer: z.string().trim().min(1, 'Answer is required').max(FAQ_LIMITS.answer),
+            }),
+          )
+          .min(1, 'Add at least one question')
+          .max(FAQ_LIMITS.maxQuestions),
+      }),
+    )
+    .min(1, 'Add at least one section')
+    .max(FAQ_LIMITS.maxSections),
+  closing: z.strictObject({
+    title: z.string().trim().min(1, 'Closing title is required').max(FAQ_LIMITS.title),
+    text: z.string().trim().max(FAQ_LIMITS.text),
+    ctaLabel: z.string().trim().min(1, 'The button needs a text').max(FAQ_LIMITS.label),
+  }),
+});
+export type FaqPageBody = z.infer<typeof faqPageSchema>;

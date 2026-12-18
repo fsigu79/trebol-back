@@ -110,13 +110,22 @@ import {
 import { HOW_TO_BUY_PAGE_REPOSITORY } from './domain/how-to-buy-page.repository.js';
 import { DrizzleHowToBuyPageRepository } from './infrastructure/drizzle-how-to-buy-page.repository.js';
 import { HowToBuyPageController } from './infrastructure/how-to-buy-page.controller.js';
+import {
+  GetFaqPageUseCase,
+  RemoveFaqBannerUseCase,
+  SetFaqBannerUseCase,
+  UpdateFaqPageUseCase,
+} from './application/faq-page.use-cases.js';
+import { FAQ_PAGE_REPOSITORY } from './domain/faq-page.repository.js';
+import { DrizzleFaqPageRepository } from './infrastructure/drizzle-faq-page.repository.js';
+import { FaqPageController } from './infrastructure/faq-page.controller.js';
 
 /**
  * Editable content of the website (trebol-web), by section.
  * Home: hero (slide carousel), product lines (grid of 4 cards), Our Origin, certifications and How to buy.
  * Contact Us: banner, sales team (with photos) and hours.
  * Our Farm: texts, images and videos of the whole page. Quality: texts and images of the whole page.
- * How to Buy: texts and banner image of the whole page.
+ * How to Buy: texts and banner image of the whole page. FAQ: banner, sections with their questions, closing.
  * Legal: privacy policy and terms of use.
  */
 @Module({
@@ -131,6 +140,7 @@ import { HowToBuyPageController } from './infrastructure/how-to-buy-page.control
     FarmPageController,
     QualityPageController,
     HowToBuyPageController,
+    FaqPageController,
     LegalDocumentsController,
   ],
   providers: [
@@ -226,6 +236,12 @@ import { HowToBuyPageController } from './infrastructure/how-to-buy-page.control
     UpdateHowToBuyPageUseCase,
     SetHowToBuyBannerUseCase,
     RemoveHowToBuyBannerUseCase,
+
+    { provide: FAQ_PAGE_REPOSITORY, useClass: DrizzleFaqPageRepository },
+    GetFaqPageUseCase,
+    UpdateFaqPageUseCase,
+    SetFaqBannerUseCase,
+    RemoveFaqBannerUseCase,
   ],
 })
 export class SiteContentModule {}
