@@ -176,7 +176,7 @@ describe('Home hero, slides (e2e)', () => {
     await http
       .post(url)
       .set(auth('admin'))
-      .attach('image', Buffer.concat([PNG, Buffer.alloc(5 * 1024 * 1024)]), 'big.png')
+      .attach('image', Buffer.concat([PNG, Buffer.alloc(20 * 1024 * 1024)]), 'big.png')
       .expect(413);
     await http.post(url).set(auth('admin')).expect(400);
     await http

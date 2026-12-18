@@ -177,7 +177,7 @@ export class ProductsController {
     await this.deleteProduct.execute(id);
   }
 
-  @ApiOperation({ summary: 'Adds a photo at the end of the gallery (JPEG, PNG, WebP or AVIF, max 5 MB)' })
+  @ApiOperation({ summary: 'Adds a photo at the end of the gallery (JPEG, PNG, WebP or AVIF, max 20 MB)' })
   @ApiCookieAuth()
   @ApiConsumes('multipart/form-data')
   @ApiBody({

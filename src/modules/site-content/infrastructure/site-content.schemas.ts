@@ -35,7 +35,7 @@ export const slideIdSchema = z.uuid('Invalid slide id');
 export const lineIdSchema = z.uuid('Invalid product line id');
 
 /** Maximum size of a site image (slide or product line). */
-export const MAX_HERO_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_HERO_IMAGE_BYTES = 20 * 1024 * 1024;
 
 /** POST and PUT of a product line. The domain validates that the link is safe. */
 export const productLineSchema = z.strictObject({

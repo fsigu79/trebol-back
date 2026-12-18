@@ -65,7 +65,7 @@ export class OriginSectionController {
     return this.updateSection.execute(body);
   }
 
-  @ApiOperation({ summary: 'Uploads the section image (JPEG, PNG, WebP or AVIF, max. 5 MB)' })
+  @ApiOperation({ summary: 'Uploads the section image (JPEG, PNG, WebP or AVIF, max. 20 MB)' })
   @ApiCookieAuth()
   @ApiConsumes('multipart/form-data')
   @ApiBody({

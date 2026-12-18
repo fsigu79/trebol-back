@@ -124,4 +124,4 @@ export const catalogSlugSchema = z.string().max(500);
 export const imageIdSchema = z.uuid('Invalid photo id');
 
 /** Max size of each photo. */
-export const MAX_PRODUCT_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_PRODUCT_IMAGE_BYTES = 20 * 1024 * 1024;

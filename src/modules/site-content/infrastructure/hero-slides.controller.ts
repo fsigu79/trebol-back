@@ -123,7 +123,7 @@ export class HeroSlidesController {
     return this.reorderSlides.execute(body.ids);
   }
 
-  @ApiOperation({ summary: 'Uploads the slide image (JPEG, PNG, WebP or AVIF, max. 5 MB)' })
+  @ApiOperation({ summary: 'Uploads the slide image (JPEG, PNG, WebP or AVIF, max. 20 MB)' })
   @ApiCookieAuth()
   @ApiConsumes('multipart/form-data')
   @ApiBody({
