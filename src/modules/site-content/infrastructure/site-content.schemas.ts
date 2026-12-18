@@ -4,6 +4,7 @@ import { MAX_PRODUCT_LINES } from '../domain/product-line.js';
 import { MAX_CERTIFICATIONS } from '../domain/certifications-section.js';
 import { MAX_HOW_TO_BUY_PATHS } from '../domain/how-to-buy-section.js';
 import { CONTACT_LIMITS, MAX_SALES_PEOPLE } from '../domain/contact-page.js';
+import { FARM_IMAGE_SLOTS, FARM_LIMITS } from '../domain/farm-page.js';
 import {
   LEGAL_DOCUMENT_KINDS,
   LEGAL_LIMITS,
@@ -182,3 +183,79 @@ export const contactPageSchema = z.strictObject({
 export type ContactPageBody = z.infer<typeof contactPageSchema>;
 
 export const personIdSchema = z.uuid('Invalid person id');
+
+const farmText = (what: string, max: number) =>
+  z.strictObject({
+    title: z.string().trim().min(1, `${what} title is required`).max(FARM_LIMITS.title),
+    text: z.string().trim().min(1, `${what} text is required`).max(max),
+  });
+
+/** PUT of "Our Farm". The domain validates links, counts and duplicates. */
+export const farmPageSchema = z.strictObject({
+  banner: z.strictObject({
+    title: z.string().trim().min(1, 'Banner title is required').max(FARM_LIMITS.bannerTitle),
+    subtitle: z.string().trim().max(FARM_LIMITS.bannerSubtitle),
+  }),
+  stats: z
+    .array(
+      z.strictObject({
+        value: z.string().trim().min(1, 'Stat value is required').max(FARM_LIMITS.statValue),
+        label: z.string().trim().min(1, 'Stat label is required').max(FARM_LIMITS.statLabel),
+      }),
+    )
+    .min(1, 'Add at least one stat')
+    .max(FARM_LIMITS.maxStats),
+  story: z.strictObject({
+    title: z.string().trim().min(1, 'Story title is required').max(FARM_LIMITS.title),
+    text: z.string().trim().min(1, 'Story text is required').max(FARM_LIMITS.text),
+    growing: z.strictObject({
+      title: z.string().trim().min(1, 'Growing title is required').max(FARM_LIMITS.title),
+      intro: z.string().trim().max(FARM_LIMITS.shortText),
+      points: z
+        .array(
+          z.strictObject({
+            label: z.string().trim().min(1, 'Point label is required').max(FARM_LIMITS.pointLabel),
+            text: z.string().trim().min(1, 'Point text is required').max(FARM_LIMITS.pointText),
+          }),
+        )
+        .min(1, 'Add at least one point')
+        .max(FARM_LIMITS.maxGrowingPoints),
+    }),
+  }),
+  pillars: z.array(farmText('Pillar', FARM_LIMITS.shortText)).length(FARM_LIMITS.pillars),
+  difference: z.strictObject({
+    title: z.string().trim().min(1, 'Title is required').max(FARM_LIMITS.title),
+    intro: z.string().trim().max(FARM_LIMITS.shortText),
+    items: z
+      .array(farmText('Item', FARM_LIMITS.shortText))
+      .min(1, 'Add at least one item')
+      .max(FARM_LIMITS.maxDifferenceItems),
+  }),
+  videos: z.strictObject({
+    title: z.string().trim().min(1, 'Videos title is required').max(FARM_LIMITS.title),
+    text: z.string().trim().max(FARM_LIMITS.shortText),
+    channel: z.strictObject({
+      label: z.string().trim().min(1, 'Channel button text is required').max(FARM_LIMITS.linkLabel),
+      url: z.string().trim().min(1, 'Channel link is required').max(FARM_LIMITS.url),
+    }),
+    items: z
+      .array(
+        z.strictObject({
+          /** Missing for a video added in this edit. */
+          id: z.uuid('Invalid video id').optional(),
+          title: z.string().trim().min(1, 'Video title is required').max(FARM_LIMITS.title),
+          url: z.string().trim().min(1, 'Video link is required').max(FARM_LIMITS.url),
+        }),
+      )
+      .min(1, 'Add at least one video')
+      .max(FARM_LIMITS.maxVideos),
+  }),
+  closing: z.strictObject({
+    title: z.string().trim().min(1, 'Closing title is required').max(FARM_LIMITS.title),
+    text: z.string().trim().max(FARM_LIMITS.shortText),
+  }),
+});
+export type FarmPageBody = z.infer<typeof farmPageSchema>;
+
+export const farmImageSlotSchema = z.enum(FARM_IMAGE_SLOTS);
+export const videoIdSchema = z.uuid('Invalid video id');

@@ -81,11 +81,23 @@ import {
 import { CONTACT_PAGE_REPOSITORY } from './domain/contact-page.repository.js';
 import { ContactPageController } from './infrastructure/contact-page.controller.js';
 import { DrizzleContactPageRepository } from './infrastructure/drizzle-contact-page.repository.js';
+import {
+  GetFarmPageUseCase,
+  RemoveFarmImageUseCase,
+  RemoveFarmVideoThumbnailUseCase,
+  SetFarmImageUseCase,
+  SetFarmVideoThumbnailUseCase,
+  UpdateFarmPageUseCase,
+} from './application/farm-page.use-cases.js';
+import { FARM_PAGE_REPOSITORY } from './domain/farm-page.repository.js';
+import { DrizzleFarmPageRepository } from './infrastructure/drizzle-farm-page.repository.js';
+import { FarmPageController } from './infrastructure/farm-page.controller.js';
 
 /**
  * Editable content of the website (trebol-web), by section.
  * Home: hero (slide carousel), product lines (grid of 4 cards), Our Origin, certifications and How to buy.
  * Contact Us: banner, sales team (with photos) and hours.
+ * Our Farm: texts, images and videos of the whole page.
  * Legal: privacy policy and terms of use.
  */
 @Module({
@@ -97,6 +109,7 @@ import { DrizzleContactPageRepository } from './infrastructure/drizzle-contact-p
     CertificationsSectionController,
     HowToBuySectionController,
     ContactPageController,
+    FarmPageController,
     LegalDocumentsController,
   ],
   providers: [
@@ -172,6 +185,14 @@ import { DrizzleContactPageRepository } from './infrastructure/drizzle-contact-p
     RemoveContactBannerImageUseCase,
     SetSalesPersonPhotoUseCase,
     RemoveSalesPersonPhotoUseCase,
+
+    { provide: FARM_PAGE_REPOSITORY, useClass: DrizzleFarmPageRepository },
+    GetFarmPageUseCase,
+    UpdateFarmPageUseCase,
+    SetFarmImageUseCase,
+    RemoveFarmImageUseCase,
+    SetFarmVideoThumbnailUseCase,
+    RemoveFarmVideoThumbnailUseCase,
   ],
 })
 export class SiteContentModule {}
