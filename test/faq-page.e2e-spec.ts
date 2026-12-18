@@ -9,6 +9,7 @@ import type { INestApplication } from '@nestjs/common';
 import { SessionService } from '@nestjs/authentication';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import sharp from 'sharp';
 import type { AuthUser } from '../src/modules/auth/domain/auth-user.js';
 import { InMemoryFaqPageRepository } from '../src/modules/site-content/testing/in-memory-faq-page.repository.js';
 
@@ -125,5 +126,34 @@ describe('FAQ page (e2e)', () => {
 
     await http.delete(`${BASE}/banner-image`).set(auth('admin')).expect(200);
     await http.get(new URL(url).pathname).expect(404);
+  });
+
+  it('serves resized WebP copies (?w=) and deletes them with the image', async () => {
+    const photo = await sharp({ create: { width: 800, height: 400, channels: 3, background: '#a33' } }).jpeg().toBuffer();
+    const image = await http.post(`${BASE}/banner-image`).set(auth('admin')).attach('image', photo, 'big.jpg').expect(200);
+    const path = new URL(image.body.bannerImageUrl).pathname;
+
+    const small = await http.get(`${path}?w=320`).buffer(true).parse((res, done) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (c: Buffer) => chunks.push(c)).on('end', () => done(null, Buffer.concat(chunks)));
+    }).expect(200);
+    expect(small.headers['content-type']).toBe('image/webp');
+    expect(small.headers['cache-control']).toContain('immutable');
+    const meta = await sharp(small.body as Buffer).metadata();
+    expect([meta.format, meta.width, meta.height]).toEqual(['webp', 320, 160]);
+
+    // Never larger than the original: 2560 keeps its 800 px.
+    const big = await http.get(`${path}?w=2560`).buffer(true).parse((res, done) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (c: Buffer) => chunks.push(c)).on('end', () => done(null, Buffer.concat(chunks)));
+    }).expect(200);
+    expect((await sharp(big.body as Buffer).metadata()).width).toBe(800);
+
+    await http.get(`${path}?w=333`).expect(400);
+    await http.get(`${path}?w=abc`).expect(400);
+    await http.get('/media/site/faq/.variants/x.webp').expect(400);
+
+    await http.delete(`${BASE}/banner-image`).set(auth('admin')).expect(200);
+    await http.get(`${path}?w=320`).expect(404);
   });
 });

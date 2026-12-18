@@ -6,6 +6,7 @@ import {
   Injectable,
   Module,
   Param,
+  Query,
   Req,
   Res,
 } from '@nestjs/common';
@@ -23,12 +24,19 @@ import { SkipThrottle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import type { Env } from '../../../config/env.js';
 import {
+  IMAGE_VARIANT_WIDTHS,
+  ImageVariants,
+  MEDIA_DISK_NAME,
+  MEDIA_VARIANTS_DISK,
+  isImageVariantWidth,
+} from './image-variants.js';
+import {
   MEDIA_STORAGE,
   type MediaStorage,
 } from '../../application/ports/media-storage.port.js';
 
 /** Name of the public files disk. Controllers use it with `uploadToDisk({ disk: MEDIA_DISK })`. */
-export const MEDIA_DISK = 'media';
+export const MEDIA_DISK = MEDIA_DISK_NAME;
 
 /** Accepted image types (detected from their bytes, not from what the client declares). */
 export const IMAGE_CONTENT_TYPES = [
@@ -44,19 +52,25 @@ const KEY_PATTERN = /^[a-z0-9-]+(\/[a-z0-9-]+)*\/[a-f0-9-]{36}\.[a-z0-9]{2,5}$/;
 /** MediaStorage port adapter on top of the @nestjs/storage disk. */
 @Injectable()
 export class DiskMediaStorage implements MediaStorage {
-  constructor(@InjectDisk(MEDIA_DISK) private readonly disk: StorageDisk) {}
+  constructor(
+    @InjectDisk(MEDIA_DISK) private readonly disk: StorageDisk,
+    private readonly variants: ImageVariants,
+  ) {}
 
   url(key: string): string {
     return this.disk.url(key);
   }
 
-  delete(key: string): Promise<void> {
-    return this.disk.delete(key);
+  async delete(key: string): Promise<void> {
+    await this.disk.delete(key);
+    await this.variants.deleteAll(key); // its resized copies go with it
   }
 }
 
 /**
  * Serves public files at GET /media/<key> (outside the /api prefix).
+ * `?w=<width>` serves a resized WebP copy instead (made the first time, then kept): the site asks
+ * for the width it shows, not the original photo, which can weigh several MB.
  * In production a CDN or S3 in front is advisable; this controller is enough for a single server.
  */
 @ApiExcludeController()
@@ -64,11 +78,15 @@ export class DiskMediaStorage implements MediaStorage {
 @SkipThrottle()
 @Controller('media')
 export class MediaController {
-  constructor(@InjectDisk(MEDIA_DISK) private readonly disk: StorageDisk) {}
+  constructor(
+    @InjectDisk(MEDIA_DISK) private readonly disk: StorageDisk,
+    private readonly variants: ImageVariants,
+  ) {}
 
   @Get('*key')
-  serve(
+  async serve(
     @Param('key') key: string | string[],
+    @Query('w') w: string | undefined,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
@@ -76,6 +94,19 @@ export class MediaController {
     if (!KEY_PATTERN.test(path)) throw new BadRequestException('Invalid path');
     // Helmet sets same-origin: the images are shown from trebol-web, which is another origin.
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    if (w !== undefined) {
+      const width = Number(w);
+      if (!isImageVariantWidth(width)) {
+        throw new BadRequestException(`Width must be one of ${IMAGE_VARIANT_WIDTHS.join(', ')}`);
+      }
+      const variantKey = await this.variants.ensure(path, width);
+      return serveFile(this.variants.disk, variantKey, {
+        req,
+        res,
+        disposition: 'inline',
+        cacheControl: 'public, max-age=31536000, immutable', // same key, same copy
+      });
+    }
     return serveFile(this.disk, path, {
       req,
       res,
@@ -92,17 +123,23 @@ export class MediaController {
     StorageModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({
+        default: MEDIA_DISK,
         disks: {
           [MEDIA_DISK]: new LocalDisk({
             root: resolve(config.get('STORAGE_ROOT', { infer: true }), MEDIA_DISK),
             publicUrl: `${config.get('APP_URL', { infer: true })}/${MEDIA_DISK}`,
+          }),
+          // Resized copies, inside the media volume. Media keys can't start with '.', so no
+          // /media/<key> URL reaches this folder: copies are only served through ?w=.
+          [MEDIA_VARIANTS_DISK]: new LocalDisk({
+            root: resolve(config.get('STORAGE_ROOT', { infer: true }), MEDIA_DISK, '.variants'),
           }),
         },
       }),
     }),
   ],
   controllers: [MediaController],
-  providers: [{ provide: MEDIA_STORAGE, useClass: DiskMediaStorage }],
+  providers: [ImageVariants, { provide: MEDIA_STORAGE, useClass: DiskMediaStorage }],
   exports: [MEDIA_STORAGE],
 })
 export class MediaStorageModule {}
