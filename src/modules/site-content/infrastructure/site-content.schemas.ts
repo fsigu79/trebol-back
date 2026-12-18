@@ -6,6 +6,7 @@ import { MAX_HOW_TO_BUY_PATHS } from '../domain/how-to-buy-section.js';
 import { CONTACT_LIMITS, MAX_SALES_PEOPLE } from '../domain/contact-page.js';
 import { FARM_IMAGE_SLOTS, FARM_LIMITS } from '../domain/farm-page.js';
 import { QUALITY_IMAGE_SLOTS, QUALITY_LIMITS, QUALITY_STEP_ICONS } from '../domain/quality-page.js';
+import { HOW_TO_BUY_LIMITS, HOW_TO_BUY_STEP_ICONS } from '../domain/how-to-buy-page.js';
 import {
   LEGAL_DOCUMENT_KINDS,
   LEGAL_LIMITS,
@@ -340,3 +341,41 @@ export const qualityPageSchema = z.strictObject({
 export type QualityPageBody = z.infer<typeof qualityPageSchema>;
 
 export const qualityImageSlotSchema = z.enum(QUALITY_IMAGE_SLOTS);
+
+const HB = HOW_TO_BUY_LIMITS;
+
+/** PUT of the "How to Buy" page. The domain validates the counts too. */
+export const howToBuyPageSchema = z.strictObject({
+  banner: z.strictObject({
+    title: z.string().trim().min(1, 'Banner title is required').max(HB.bannerTitle),
+    subtitle: z.string().trim().max(HB.bannerSubtitle),
+  }),
+  paths: z
+    .array(
+      z.strictObject({
+        title: z.string().trim().min(1, 'Path title is required').max(HB.title),
+        steps: z
+          .array(
+            z.strictObject({
+              icon: z.enum(HOW_TO_BUY_STEP_ICONS),
+              title: z.string().trim().min(1, 'Step title is required').max(HB.title),
+              text: z.string().trim().min(1, 'Step text is required').max(HB.short),
+            }),
+          )
+          .min(1, 'Add at least one step')
+          .max(HB.maxSteps),
+      }),
+    )
+    .length(HB.paths),
+  freight: z.strictObject({
+    title: z.string().trim().min(1, 'Freight title is required').max(HB.title),
+    text: z.string().trim().min(1, 'Freight text is required').max(HB.text),
+    faqBefore: z.string().trim().max(HB.short),
+    faqLabel: z.string().trim().min(1, 'The FAQ link needs a text').max(HB.label),
+  }),
+  closing: z.strictObject({
+    title: z.string().trim().min(1, 'Closing title is required').max(HB.title),
+    text: z.string().trim().max(HB.text),
+  }),
+});
+export type HowToBuyPageBody = z.infer<typeof howToBuyPageSchema>;

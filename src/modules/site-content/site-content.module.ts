@@ -101,12 +101,22 @@ import {
 import { QUALITY_PAGE_REPOSITORY } from './domain/quality-page.repository.js';
 import { DrizzleQualityPageRepository } from './infrastructure/drizzle-quality-page.repository.js';
 import { QualityPageController } from './infrastructure/quality-page.controller.js';
+import {
+  GetHowToBuyPageUseCase,
+  RemoveHowToBuyBannerUseCase,
+  SetHowToBuyBannerUseCase,
+  UpdateHowToBuyPageUseCase,
+} from './application/how-to-buy-page.use-cases.js';
+import { HOW_TO_BUY_PAGE_REPOSITORY } from './domain/how-to-buy-page.repository.js';
+import { DrizzleHowToBuyPageRepository } from './infrastructure/drizzle-how-to-buy-page.repository.js';
+import { HowToBuyPageController } from './infrastructure/how-to-buy-page.controller.js';
 
 /**
  * Editable content of the website (trebol-web), by section.
  * Home: hero (slide carousel), product lines (grid of 4 cards), Our Origin, certifications and How to buy.
  * Contact Us: banner, sales team (with photos) and hours.
  * Our Farm: texts, images and videos of the whole page. Quality: texts and images of the whole page.
+ * How to Buy: texts and banner image of the whole page.
  * Legal: privacy policy and terms of use.
  */
 @Module({
@@ -120,6 +130,7 @@ import { QualityPageController } from './infrastructure/quality-page.controller.
     ContactPageController,
     FarmPageController,
     QualityPageController,
+    HowToBuyPageController,
     LegalDocumentsController,
   ],
   providers: [
@@ -209,6 +220,12 @@ import { QualityPageController } from './infrastructure/quality-page.controller.
     UpdateQualityPageUseCase,
     SetQualityImageUseCase,
     RemoveQualityImageUseCase,
+
+    { provide: HOW_TO_BUY_PAGE_REPOSITORY, useClass: DrizzleHowToBuyPageRepository },
+    GetHowToBuyPageUseCase,
+    UpdateHowToBuyPageUseCase,
+    SetHowToBuyBannerUseCase,
+    RemoveHowToBuyBannerUseCase,
   ],
 })
 export class SiteContentModule {}
