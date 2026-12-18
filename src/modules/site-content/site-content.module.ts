@@ -70,10 +70,22 @@ import {
 import { LEGAL_DOCUMENT_REPOSITORY } from './domain/legal-document.repository.js';
 import { DrizzleLegalDocumentRepository } from './infrastructure/drizzle-legal-document.repository.js';
 import { LegalDocumentsController } from './infrastructure/legal-documents.controller.js';
+import {
+  GetContactPageUseCase,
+  RemoveContactBannerImageUseCase,
+  RemoveSalesPersonPhotoUseCase,
+  SetContactBannerImageUseCase,
+  SetSalesPersonPhotoUseCase,
+  UpdateContactPageUseCase,
+} from './application/contact-page.use-cases.js';
+import { CONTACT_PAGE_REPOSITORY } from './domain/contact-page.repository.js';
+import { ContactPageController } from './infrastructure/contact-page.controller.js';
+import { DrizzleContactPageRepository } from './infrastructure/drizzle-contact-page.repository.js';
 
 /**
  * Editable content of the website (trebol-web), by section.
  * Home: hero (slide carousel), product lines (grid of 4 cards), Our Origin, certifications and How to buy.
+ * Contact Us: banner, sales team (with photos) and hours.
  * Legal: privacy policy and terms of use.
  */
 @Module({
@@ -84,6 +96,7 @@ import { LegalDocumentsController } from './infrastructure/legal-documents.contr
     OriginSectionController,
     CertificationsSectionController,
     HowToBuySectionController,
+    ContactPageController,
     LegalDocumentsController,
   ],
   providers: [
@@ -151,6 +164,14 @@ import { LegalDocumentsController } from './infrastructure/legal-documents.contr
     },
     GetLegalDocumentUseCase,
     UpdateLegalDocumentUseCase,
+
+    { provide: CONTACT_PAGE_REPOSITORY, useClass: DrizzleContactPageRepository },
+    GetContactPageUseCase,
+    UpdateContactPageUseCase,
+    SetContactBannerImageUseCase,
+    RemoveContactBannerImageUseCase,
+    SetSalesPersonPhotoUseCase,
+    RemoveSalesPersonPhotoUseCase,
   ],
 })
 export class SiteContentModule {}

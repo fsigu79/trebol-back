@@ -3,6 +3,7 @@ import { MAX_HERO_SLIDES } from '../domain/hero-slide.js';
 import { MAX_PRODUCT_LINES } from '../domain/product-line.js';
 import { MAX_CERTIFICATIONS } from '../domain/certifications-section.js';
 import { MAX_HOW_TO_BUY_PATHS } from '../domain/how-to-buy-section.js';
+import { CONTACT_LIMITS, MAX_SALES_PEOPLE } from '../domain/contact-page.js';
 import {
   LEGAL_DOCUMENT_KINDS,
   LEGAL_LIMITS,
@@ -149,3 +150,35 @@ export const legalDocumentSchema = z.strictObject({
     .max(MAX_LEGAL_SECTIONS),
 });
 export type LegalDocumentBody = z.infer<typeof legalDocumentSchema>;
+
+/** PUT of "Contact Us". The domain validates phone, email and duplicates. */
+export const contactPageSchema = z.strictObject({
+  banner: z.strictObject({
+    title: z.string().trim().min(1, 'Banner title is required').max(CONTACT_LIMITS.bannerTitle),
+    subtitle: z.string().trim().max(CONTACT_LIMITS.bannerSubtitle),
+  }),
+  team: z.strictObject({
+    title: z.string().trim().min(1, 'Team title is required').max(CONTACT_LIMITS.teamTitle),
+    subtitle: z.string().trim().max(CONTACT_LIMITS.teamSubtitle),
+    people: z
+      .array(
+        z.strictObject({
+          /** Missing for a person added in this edit. */
+          id: z.uuid('Invalid person id').optional(),
+          name: z.string().trim().min(1, 'Name is required').max(CONTACT_LIMITS.name),
+          role: z.string().trim().min(1, 'Role is required').max(CONTACT_LIMITS.role),
+          whatsapp: z.string().trim().min(1, 'WhatsApp is required').max(CONTACT_LIMITS.whatsapp),
+          email: z.string().trim().min(1, 'Email is required').max(CONTACT_LIMITS.email),
+        }),
+      )
+      .min(1, 'Add at least one person to the team')
+      .max(MAX_SALES_PEOPLE),
+  }),
+  hours: z.strictObject({
+    label: z.string().trim().max(CONTACT_LIMITS.hoursLabel),
+    text: z.string().trim().max(CONTACT_LIMITS.hoursText),
+  }),
+});
+export type ContactPageBody = z.infer<typeof contactPageSchema>;
+
+export const personIdSchema = z.uuid('Invalid person id');
