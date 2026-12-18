@@ -5,6 +5,7 @@ import { MAX_CERTIFICATIONS } from '../domain/certifications-section.js';
 import { MAX_HOW_TO_BUY_PATHS } from '../domain/how-to-buy-section.js';
 import { CONTACT_LIMITS, MAX_SALES_PEOPLE } from '../domain/contact-page.js';
 import { FARM_IMAGE_SLOTS, FARM_LIMITS } from '../domain/farm-page.js';
+import { QUALITY_IMAGE_SLOTS, QUALITY_LIMITS, QUALITY_STEP_ICONS } from '../domain/quality-page.js';
 import {
   LEGAL_DOCUMENT_KINDS,
   LEGAL_LIMITS,
@@ -259,3 +260,83 @@ export type FarmPageBody = z.infer<typeof farmPageSchema>;
 
 export const farmImageSlotSchema = z.enum(FARM_IMAGE_SLOTS);
 export const videoIdSchema = z.uuid('Invalid video id');
+
+const qText = (what: string) =>
+  z.strictObject({
+    title: z.string().trim().min(1, `${what} title is required`).max(QUALITY_LIMITS.title),
+    text: z.string().trim().min(1, `${what} text is required`).max(QUALITY_LIMITS.text),
+  });
+const qLine = (what: string) => z.string().trim().min(1, `${what} is required`).max(QUALITY_LIMITS.short);
+
+/** PUT of "Our Quality Standards". The domain validates counts and icons. */
+export const qualityPageSchema = z.strictObject({
+  banner: z.strictObject({
+    title: z.string().trim().min(1, 'Banner title is required').max(QUALITY_LIMITS.bannerTitle),
+    subtitle: z.string().trim().max(QUALITY_LIMITS.bannerSubtitle),
+  }),
+  grading: z.strictObject({
+    title: z.string().trim().min(1, 'Grading title is required').max(QUALITY_LIMITS.title),
+    intro: z.string().trim().max(QUALITY_LIMITS.text),
+    headers: z.tuple([
+      z.string().trim().min(1, 'Header is required').max(QUALITY_LIMITS.header),
+      z.string().trim().min(1, 'Header is required').max(QUALITY_LIMITS.header),
+    ]),
+    rows: z
+      .array(
+        z.strictObject({
+          parameter: z.string().trim().min(1, 'Parameter is required').max(QUALITY_LIMITS.cell),
+          standard: z.string().trim().min(1, 'Standard is required').max(QUALITY_LIMITS.cell),
+        }),
+      )
+      .min(1, 'Add at least one row')
+      .max(QUALITY_LIMITS.maxGradingRows),
+    note: z.string().trim().max(QUALITY_LIMITS.text),
+  }),
+  dailyControl: z.strictObject({
+    items: z.array(qText('Block')).min(1, 'Add at least one block').max(QUALITY_LIMITS.maxDailyItems),
+    imageAlt: z.string().trim().max(QUALITY_LIMITS.alt),
+  }),
+  path: z.strictObject({
+    title: z.string().trim().min(1, 'Path title is required').max(QUALITY_LIMITS.title),
+    text: z.string().trim().max(QUALITY_LIMITS.text),
+    steps: z
+      .array(qText('Step').extend({ icon: z.enum(QUALITY_STEP_ICONS) }))
+      .min(1, 'Add at least one step')
+      .max(QUALITY_LIMITS.maxSteps),
+  }),
+  coldChain: z.strictObject({
+    title: z.string().trim().min(1, 'Cold chain title is required').max(QUALITY_LIMITS.title),
+    text: z.string().trim().max(QUALITY_LIMITS.text),
+    measures: z.array(qLine('Measure')).min(1, 'Add at least one measure').max(QUALITY_LIMITS.maxMeasures),
+  }),
+  traceability: z.strictObject({
+    title: z.string().trim().min(1, 'Traceability title is required').max(QUALITY_LIMITS.title),
+    intro: z.string().trim().max(QUALITY_LIMITS.text),
+    points: z.array(qLine('Point')).min(1, 'Add at least one point').max(QUALITY_LIMITS.maxPoints),
+    outro: z.string().trim().max(QUALITY_LIMITS.text),
+    imageAlt: z.string().trim().max(QUALITY_LIMITS.alt),
+  }),
+  certifications: z.strictObject({
+    title: z.string().trim().min(1, 'Certifications title is required').max(QUALITY_LIMITS.title),
+    items: z
+      .array(
+        z.strictObject({
+          name: z.string().trim().min(1, 'Name is required').max(QUALITY_LIMITS.header),
+          text: z.string().trim().min(1, 'Text is required').max(QUALITY_LIMITS.text),
+        }),
+      )
+      .length(QUALITY_LIMITS.certifications),
+    affiliation: z.strictObject({
+      before: z.string().trim().max(QUALITY_LIMITS.short),
+      name: z.string().trim().max(QUALITY_LIMITS.header),
+      after: z.string().trim().max(QUALITY_LIMITS.short),
+    }),
+  }),
+  closing: z.strictObject({
+    title: z.string().trim().min(1, 'Closing title is required').max(QUALITY_LIMITS.title),
+    text: z.string().trim().max(QUALITY_LIMITS.text),
+  }),
+});
+export type QualityPageBody = z.infer<typeof qualityPageSchema>;
+
+export const qualityImageSlotSchema = z.enum(QUALITY_IMAGE_SLOTS);

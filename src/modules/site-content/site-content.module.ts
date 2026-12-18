@@ -92,12 +92,21 @@ import {
 import { FARM_PAGE_REPOSITORY } from './domain/farm-page.repository.js';
 import { DrizzleFarmPageRepository } from './infrastructure/drizzle-farm-page.repository.js';
 import { FarmPageController } from './infrastructure/farm-page.controller.js';
+import {
+  GetQualityPageUseCase,
+  RemoveQualityImageUseCase,
+  SetQualityImageUseCase,
+  UpdateQualityPageUseCase,
+} from './application/quality-page.use-cases.js';
+import { QUALITY_PAGE_REPOSITORY } from './domain/quality-page.repository.js';
+import { DrizzleQualityPageRepository } from './infrastructure/drizzle-quality-page.repository.js';
+import { QualityPageController } from './infrastructure/quality-page.controller.js';
 
 /**
  * Editable content of the website (trebol-web), by section.
  * Home: hero (slide carousel), product lines (grid of 4 cards), Our Origin, certifications and How to buy.
  * Contact Us: banner, sales team (with photos) and hours.
- * Our Farm: texts, images and videos of the whole page.
+ * Our Farm: texts, images and videos of the whole page. Quality: texts and images of the whole page.
  * Legal: privacy policy and terms of use.
  */
 @Module({
@@ -110,6 +119,7 @@ import { FarmPageController } from './infrastructure/farm-page.controller.js';
     HowToBuySectionController,
     ContactPageController,
     FarmPageController,
+    QualityPageController,
     LegalDocumentsController,
   ],
   providers: [
@@ -193,6 +203,12 @@ import { FarmPageController } from './infrastructure/farm-page.controller.js';
     RemoveFarmImageUseCase,
     SetFarmVideoThumbnailUseCase,
     RemoveFarmVideoThumbnailUseCase,
+
+    { provide: QUALITY_PAGE_REPOSITORY, useClass: DrizzleQualityPageRepository },
+    GetQualityPageUseCase,
+    UpdateQualityPageUseCase,
+    SetQualityImageUseCase,
+    RemoveQualityImageUseCase,
   ],
 })
 export class SiteContentModule {}

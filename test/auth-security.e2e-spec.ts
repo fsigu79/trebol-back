@@ -41,6 +41,7 @@ const PUBLIC_ROUTES = [
   'GET /api/site/home/how-to-buy',
   'GET /api/site/contact',
   'GET /api/site/farm',
+  'GET /api/site/quality',
   'GET /api/site/legal/:kind',
   'GET /health',
   'GET /media/*key',
