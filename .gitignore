@@ -5,7 +5,7 @@ coverage/
 *.tsbuildinfo
 
 # Archivos subidos desde el admin (imágenes): viven en el servidor, no en el repo
-storage/
+/storage/
 
 # Variables de entorno y secretos (nunca al repo; plantilla en .env.example)
 .env
