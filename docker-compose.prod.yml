@@ -24,13 +24,13 @@ services:
     # port; default 3000.
     ports:
       - '127.0.0.1:${API_PORT:-3000}:3000'
+    # Uploaded images live on the host, outside the image and the container, so every deploy
+    # keeps them. The folder must exist and belong to uid 1000 (the image's "node" user = the
+    # host's "ubuntu"): sudo mkdir -p /var/www/trebol-storage/media && sudo chown -R 1000:1000 /var/www/trebol-storage
     volumes:
-      - media:/app/storage
+      - /var/www/trebol-storage:/app/storage
     logging:
       driver: json-file
       options:
         max-size: '10m'
         max-file: '3'
-
-volumes:
-  media:
