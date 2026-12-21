@@ -277,8 +277,10 @@ export const products = pgTable(
     slug: varchar('pro_slug', { length: 120 }).notNull(),
     /** Short phrase under the name on the product page. */
     subtitle: varchar('pro_subtitle', { length: 160 }),
-    /** Plain text (up to 2000); paragraphs separated by a blank line. */
+    /** Short description. Plain text (up to 2000); paragraphs separated by a blank line. */
     description: text('pro_description'),
+    /** Long description, plain text (up to 6000), shown below the details. */
+    longDescription: text('pro_long_description'),
     /** Optional. A category can't be deleted while a product uses it. */
     categoryId: uuid('pro_cat_id'),
     ...timestamps('pro'),

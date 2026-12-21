@@ -16,8 +16,10 @@ export interface ProductContent {
   slug: string;
   /** Short phrase below the name on the product page. */
   subtitle: string | null;
-  /** Plain text; paragraphs are separated by a blank line. */
+  /** Short description. Plain text; paragraphs are separated by a blank line. */
   description: string | null;
+  /** Long description, shown below the details. Plain text; paragraphs separated by a blank line. */
+  longDescription: string | null;
 }
 
 /** A row of the specifications (e.g. "Vase Life" → "up to 15 days with proper care"). */
@@ -41,7 +43,7 @@ export interface ProductOptions {
 }
 
 /** Texts of the product page. */
-export type ProductDetails = Pick<ProductContent, 'slug' | 'subtitle' | 'description'>;
+export type ProductDetails = Pick<ProductContent, 'slug' | 'subtitle' | 'description' | 'longDescription'>;
 
 /**
  * What arrives on create or edit: a missing category means "no category".
@@ -55,6 +57,7 @@ export type ProductInput = Pick<ProductContent, 'name' | 'isActive'> &
     slug?: string;
     subtitle?: string | null;
     description?: string | null;
+    longDescription?: string | null;
   };
 
 export interface ProductCategory {
@@ -117,6 +120,7 @@ export const MAX_PRODUCT_NAME = 120;
 export const MAX_PRODUCT_SLUG = 120;
 export const MAX_PRODUCT_SUBTITLE = 160;
 export const MAX_PRODUCT_DESCRIPTION = 2000;
+export const MAX_PRODUCT_LONG_DESCRIPTION = 6000;
 export const MAX_PRODUCT_SPECS = 20;
 export const MAX_SPEC_LABEL = 60;
 export const MAX_SPEC_VALUE = 120;
@@ -192,6 +196,13 @@ export function normalizeProductDetails(input: ProductInput): Partial<ProductDet
   }
   if (input.description !== undefined) {
     details.description = optionalText(input.description, MAX_PRODUCT_DESCRIPTION, 'The description');
+  }
+  if (input.longDescription !== undefined) {
+    details.longDescription = optionalText(
+      input.longDescription,
+      MAX_PRODUCT_LONG_DESCRIPTION,
+      'The long description',
+    );
   }
   return details;
 }

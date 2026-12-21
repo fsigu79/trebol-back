@@ -335,8 +335,19 @@ describe('Products', () => {
       expect(await create.execute({ name: 'X', isActive: false })).toMatchObject({
         subtitle: null,
         description: null,
+        longDescription: null,
         specs: [],
       });
+    });
+
+    it('the long description allows more text than the short one, keeps paragraphs and has its own limit', async () => {
+      const { create } = setup();
+      const long = 'A'.repeat(2500);
+      expect((await create.execute({ name: 'X', isActive: false, longDescription: ` ${long} ` })).longDescription).toBe(long);
+      await expect(create.execute({ name: 'Y', isActive: false, description: long })).rejects.toThrow(BusinessRuleError);
+      await expect(
+        create.execute({ name: 'Z', isActive: false, longDescription: 'A'.repeat(6001) }),
+      ).rejects.toThrow('The long description allows up to 6000 characters');
     });
 
     it('an explicit slug is normalized; if another product uses it, 409', async () => {
@@ -361,11 +372,13 @@ describe('Products', () => {
         isActive: false,
         subtitle: ' From Ecuador ',
         description: 'One.\r\n\r\nTwo.',
+        longDescription: 'Long one.\r\n\r\nLong two.',
         specs: [{ label: ' Type ', value: 'Standard ' }],
       });
       expect(p).toMatchObject({
         subtitle: 'From Ecuador',
         description: 'One.\n\nTwo.',
+        longDescription: 'Long one.\n\nLong two.',
         specs: [{ label: 'Type', value: 'Standard' }],
       });
       const kept = await update.execute(p.id, { name: 'Another name', isActive: false });
@@ -373,6 +386,7 @@ describe('Products', () => {
         slug: 'freedom-rose',
         subtitle: 'From Ecuador',
         description: 'One.\n\nTwo.',
+        longDescription: 'Long one.\n\nLong two.',
         specs: [{ label: 'Type', value: 'Standard' }],
       });
       const changed = await update.execute(p.id, {
@@ -381,9 +395,10 @@ describe('Products', () => {
         slug: 'other',
         subtitle: '',
         description: null,
+        longDescription: '',
         specs: [],
       });
-      expect(changed).toMatchObject({ slug: 'other', subtitle: null, description: null, specs: [] });
+      expect(changed).toMatchObject({ slug: 'other', subtitle: null, description: null, longDescription: null, specs: [] });
     });
 
     it('availability: normalizes, validates the format and excludes the product itself', async () => {
@@ -414,6 +429,7 @@ describe('Products', () => {
         categoryId: 'c1',
         subtitle: 'Sub',
         description: 'Desc',
+        longDescription: 'Long desc',
         specs: [{ label: 'Type', value: 'Standard' }, { label: 'Role', value: 'Focal flower' }],
         colorIds: ['gray', 'red'],
         stemLengthIds: ['l90', 'l40'],
@@ -434,6 +450,7 @@ describe('Products', () => {
         name: 'Freedom Rose',
         subtitle: 'Sub',
         description: 'Desc',
+        longDescription: 'Long desc',
         specs: [{ label: 'Type', value: 'Standard' }, { label: 'Role', value: 'Focal flower' }],
         images: [
           { id: withImages.images[0].id, url: 'http://cdn.test/media/products/a.png' },

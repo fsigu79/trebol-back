@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   MAX_PRODUCT_DESCRIPTION,
+  MAX_PRODUCT_LONG_DESCRIPTION,
   MAX_PRODUCT_IMAGES,
   MAX_PRODUCT_NAME,
   MAX_PRODUCT_SLUG,
@@ -85,6 +86,16 @@ export const productSchema = z.strictObject({
     .string()
     .trim()
     .max(MAX_PRODUCT_DESCRIPTION, `Description allows up to ${MAX_PRODUCT_DESCRIPTION} characters`)
+    .nullable()
+    .optional(),
+  /** Long description, plain text. Same as `subtitle` if missing. */
+  longDescription: z
+    .string()
+    .trim()
+    .max(
+      MAX_PRODUCT_LONG_DESCRIPTION,
+      `Long description allows up to ${MAX_PRODUCT_LONG_DESCRIPTION} characters`,
+    )
     .nullable()
     .optional(),
   /** Specifications in order. Missing: [] on create; kept on edit. */

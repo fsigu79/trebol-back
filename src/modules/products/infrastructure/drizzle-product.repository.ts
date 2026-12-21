@@ -94,6 +94,7 @@ export class DrizzleProductRepository implements ProductRepository {
             slug: content.slug,
             subtitle: content.subtitle,
             description: content.description,
+            longDescription: content.longDescription,
             isActive: content.isActive,
             isBestSeller: content.isBestSeller,
             categoryId: content.categoryId,
@@ -358,6 +359,7 @@ function toProduct(row: ProductRow, relations: Relations): Product {
     slug: row.slug,
     subtitle: row.subtitle,
     description: row.description,
+    longDescription: row.longDescription,
     categoryId: row.categoryId,
     category:
       row.categoryId && row.categoryName

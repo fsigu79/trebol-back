@@ -85,6 +85,7 @@ abstract class ProductUseCase {
       slug: product.slug,
       subtitle: product.subtitle,
       description: product.description,
+      longDescription: product.longDescription,
       categoryId: product.categoryId,
       category: product.category,
       images: product.images.map((image) => ({ id: image.id, url: this.media.url(image.key) })),
@@ -180,6 +181,7 @@ export interface CatalogProductDetailView {
   name: string;
   subtitle: string | null;
   description: string | null;
+  longDescription: string | null;
   specs: ProductSpec[];
   /** Gallery in order; the first one is the main photo. */
   images: ProductImageView[];
@@ -204,6 +206,7 @@ export class GetCatalogProductUseCase extends ProductUseCase {
       name: p.name,
       subtitle: p.subtitle,
       description: p.description,
+      longDescription: p.longDescription,
       specs: p.specs.map(({ label, value }) => ({ label, value })),
       images: p.images.map((image) => ({ id: image.id, url: this.media.url(image.key) })),
       ...publicOptions(p),
@@ -331,7 +334,13 @@ export class CreateProductUseCase extends ProductUseCase {
       slug = await this.freeSlugFor(content.name);
     }
     const saved = await this.products.create(
-      { ...content, slug, subtitle: details.subtitle ?? null, description: details.description ?? null },
+      {
+        ...content,
+        slug,
+        subtitle: details.subtitle ?? null,
+        description: details.description ?? null,
+        longDescription: details.longDescription ?? null,
+      },
       {
         colorIds: options.colorIds ?? [],
         stemLengthIds: options.stemLengthIds ?? [],
