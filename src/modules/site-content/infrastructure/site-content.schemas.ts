@@ -8,6 +8,7 @@ import { FARM_IMAGE_SLOTS, FARM_LIMITS } from '../domain/farm-page.js';
 import { QUALITY_IMAGE_SLOTS, QUALITY_LIMITS, QUALITY_STEP_ICONS } from '../domain/quality-page.js';
 import { HOW_TO_BUY_LIMITS, HOW_TO_BUY_STEP_ICONS } from '../domain/how-to-buy-page.js';
 import { FAQ_LIMITS } from '../domain/faq-page.js';
+import { CATALOG_LIMITS } from '../domain/catalog-page.js';
 import {
   LEGAL_DOCUMENT_KINDS,
   LEGAL_LIMITS,
@@ -380,6 +381,15 @@ export const howToBuyPageSchema = z.strictObject({
   }),
 });
 export type HowToBuyPageBody = z.infer<typeof howToBuyPageSchema>;
+
+/** PUT of the catalog banner. */
+export const catalogPageSchema = z.strictObject({
+  banner: z.strictObject({
+    title: z.string().trim().min(1, 'Banner title is required').max(CATALOG_LIMITS.bannerTitle),
+    subtitle: z.string().trim().max(CATALOG_LIMITS.bannerSubtitle),
+  }),
+});
+export type CatalogPageBody = z.infer<typeof catalogPageSchema>;
 
 /** PUT of the FAQ page. The domain checks the counts and that titles and questions don't repeat. */
 export const faqPageSchema = z.strictObject({

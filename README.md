@@ -106,6 +106,9 @@ Dependencies point inward: `infrastructure → application → domain`. To swap 
 | GET | `/site/home/how-to-buy` | public: title, `text`, `cta`, `items` (paths `{ title, text }`, 1 to 4) and `imageUrl` |
 | PUT | `/site/home/how-to-buy` | `site-content.update`: all the content, with the paths in order |
 | POST · DELETE | `/site/home/how-to-buy/image` | `site-content.update`: section image |
+| GET | `/site/catalog` | public: catalog banner (`/shop-all` and categories): `banner: { title, subtitle }` and `bannerImageUrl` (null = the site default) |
+| PUT | `/site/catalog` | `site-content.update`: banner title (the "All Products" heading) and subtitle |
+| POST · DELETE | `/site/catalog/banner-image` | `site-content.update`: banner image |
 | GET | `/categories` | `categories.read`: all, by name, with `isActive` and `productCount` |
 | POST · PUT | `/categories` · `/categories/:id` | `categories.create` / `categories.update`: `{ name }` (max. 60, unique case-insensitively → 409) |
 | PATCH | `/categories/:id/active` | `categories.update`: `{ isActive }`. Inactive: the admin doesn't offer it when assigning and the site doesn't show its name; products keep it |

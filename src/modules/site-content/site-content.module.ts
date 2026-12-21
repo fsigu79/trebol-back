@@ -111,6 +111,15 @@ import { HOW_TO_BUY_PAGE_REPOSITORY } from './domain/how-to-buy-page.repository.
 import { DrizzleHowToBuyPageRepository } from './infrastructure/drizzle-how-to-buy-page.repository.js';
 import { HowToBuyPageController } from './infrastructure/how-to-buy-page.controller.js';
 import {
+  GetCatalogPageUseCase,
+  RemoveCatalogBannerUseCase,
+  SetCatalogBannerUseCase,
+  UpdateCatalogPageUseCase,
+} from './application/catalog-page.use-cases.js';
+import { CATALOG_PAGE_REPOSITORY } from './domain/catalog-page.repository.js';
+import { DrizzleCatalogPageRepository } from './infrastructure/drizzle-catalog-page.repository.js';
+import { CatalogPageController } from './infrastructure/catalog-page.controller.js';
+import {
   GetFaqPageUseCase,
   RemoveFaqBannerUseCase,
   SetFaqBannerUseCase,
@@ -140,6 +149,7 @@ import { FaqPageController } from './infrastructure/faq-page.controller.js';
     FarmPageController,
     QualityPageController,
     HowToBuyPageController,
+    CatalogPageController,
     FaqPageController,
     LegalDocumentsController,
   ],
@@ -236,6 +246,12 @@ import { FaqPageController } from './infrastructure/faq-page.controller.js';
     UpdateHowToBuyPageUseCase,
     SetHowToBuyBannerUseCase,
     RemoveHowToBuyBannerUseCase,
+
+    { provide: CATALOG_PAGE_REPOSITORY, useClass: DrizzleCatalogPageRepository },
+    GetCatalogPageUseCase,
+    UpdateCatalogPageUseCase,
+    SetCatalogBannerUseCase,
+    RemoveCatalogBannerUseCase,
 
     { provide: FAQ_PAGE_REPOSITORY, useClass: DrizzleFaqPageRepository },
     GetFaqPageUseCase,
