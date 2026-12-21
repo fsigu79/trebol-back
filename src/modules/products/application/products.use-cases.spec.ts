@@ -211,9 +211,9 @@ describe('Products', () => {
         { id: L40, label: '40 CM', detail: '16 inches', isActive: true },
       ]);
       expect(p.boxes).toEqual([
-        { boxTypeId: HB, name: 'HB', detail: null, isActive: true, stemsPerBox: 100 },
-        { boxTypeId: EB, name: 'EB 90CM', detail: 'Eight box', isActive: true, stemsPerBox: 50 },
-        { boxTypeId: HB, name: 'HB', detail: null, isActive: true, stemsPerBox: 120 },
+        { boxTypeId: HB, name: 'HB', detail: null, isActive: true, stemsPerBox: 100, stemsPerBunch: null },
+        { boxTypeId: EB, name: 'EB 90CM', detail: 'Eight box', isActive: true, stemsPerBox: 50, stemsPerBunch: null },
+        { boxTypeId: HB, name: 'HB', detail: null, isActive: true, stemsPerBox: 120, stemsPerBunch: null },
       ]);
     });
 
@@ -309,6 +309,28 @@ describe('Products', () => {
       await expect(create.execute({ ...base, boxes: [{ boxTypeId: EB, stemsPerBox: 1.5 }] })).rejects.toThrow(
         BusinessRuleError,
       );
+    });
+
+    it('stems per bunch: optional, and it must divide the stems per box exactly', async () => {
+      const { create } = withOptions();
+      const base = { name: 'Carnations', isActive: false };
+      const p = await create.execute({
+        ...base,
+        boxes: [
+          { boxTypeId: EB, stemsPerBox: 350, stemsPerBunch: 25 },
+          { boxTypeId: HB, stemsPerBox: 100 },
+        ],
+      });
+      expect(p.boxes.map((b) => [b.stemsPerBox, b.stemsPerBunch])).toEqual([
+        [350, 25],
+        [100, null],
+      ]);
+      await expect(
+        create.execute({ ...base, boxes: [{ boxTypeId: EB, stemsPerBox: 350, stemsPerBunch: 30 }] }),
+      ).rejects.toThrow(/divides the stems per box/);
+      await expect(
+        create.execute({ ...base, boxes: [{ boxTypeId: EB, stemsPerBox: 350, stemsPerBunch: 0 }] }),
+      ).rejects.toThrow(BusinessRuleError);
     });
   });
   describe('slug, texts and specifications', () => {
@@ -433,7 +455,7 @@ describe('Products', () => {
         specs: [{ label: 'Type', value: 'Standard' }, { label: 'Role', value: 'Focal flower' }],
         colorIds: ['gray', 'red'],
         stemLengthIds: ['l90', 'l40'],
-        boxes: [{ boxTypeId: 'old', stemsPerBox: 10 }, { boxTypeId: 'qb', stemsPerBox: 300 }],
+        boxes: [{ boxTypeId: 'old', stemsPerBox: 10 }, { boxTypeId: 'qb', stemsPerBox: 300, stemsPerBunch: 25 }],
       });
       // Without a photo (and inactive): not published.
       await expect(detail.execute('freedom-rose')).rejects.toThrow(NotFoundError);
@@ -459,7 +481,7 @@ describe('Products', () => {
         category: { id: 'c1', name: 'Roses' },
         colors: [{ id: 'red', name: 'Red', hex: '#FF0000' }],
         stemLengths: [{ id: 'l40', label: '40 CM', detail: '16 inches' }],
-        boxes: [{ boxTypeId: 'qb', name: 'QB', detail: 'Quarter box', stemsPerBox: 300 }],
+        boxes: [{ boxTypeId: 'qb', name: 'QB', detail: 'Quarter box', stemsPerBox: 300, stemsPerBunch: 25 }],
       });
       repo.inactiveCategories.add('c1');
       await update.execute(p.id, { name: 'Freedom Rose', isActive: true, categoryId: 'c1' });

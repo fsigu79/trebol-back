@@ -28,10 +28,14 @@ export interface ProductSpec {
   value: string;
 }
 
-/** A box the product is sold in: box type + stems per box. */
+/**
+ * A box the product is sold in: box type + stems per box. Flowers sold by the bunch also give
+ * stems per bunch, which must divide the stems per box (25 × 14 bunches = 350 stems).
+ */
 export interface ProductBoxInput {
   boxTypeId: string;
   stemsPerBox: number;
+  stemsPerBunch?: number | null;
 }
 
 /** Product configuration: colors, stem lengths, boxes and specifications, each list in order. */
@@ -96,6 +100,7 @@ export interface ProductBox {
   detail: string | null;
   isActive: boolean;
   stemsPerBox: number;
+  stemsPerBunch: number | null;
 }
 
 export interface Product extends ProductContent {
@@ -246,12 +251,22 @@ export function normalizeProductOptions(input: Partial<ProductOptions>): Partial
           `Stems per box must be a whole number between 1 and ${MAX_STEMS_PER_BOX}.`,
         );
       }
+      const bunch = box.stemsPerBunch ?? null;
+      if (bunch !== null && (!Number.isInteger(bunch) || bunch < 1 || box.stemsPerBox % bunch !== 0)) {
+        throw new BusinessRuleError(
+          'Stems per bunch must be a whole number that divides the stems per box exactly.',
+        );
+      }
     }
     assertNoDuplicates(
       input.boxes.map(boxKey),
       'A box appears more than once with the same stem count.',
     );
-    options.boxes = input.boxes.map((b) => ({ boxTypeId: b.boxTypeId, stemsPerBox: b.stemsPerBox }));
+    options.boxes = input.boxes.map((b) => ({
+      boxTypeId: b.boxTypeId,
+      stemsPerBox: b.stemsPerBox,
+      stemsPerBunch: b.stemsPerBunch ?? null,
+    }));
   }
   if (input.specs) options.specs = normalizeSpecs(input.specs);
   return options;

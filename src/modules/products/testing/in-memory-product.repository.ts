@@ -95,9 +95,9 @@ export class InMemoryProductRepository implements ProductRepository {
         const { label, detail, isActive } = this.stemLengths.get(id)!;
         return { id, label, detail, isActive };
       }),
-      boxes: boxes.map(({ boxTypeId, stemsPerBox }: ProductBoxInput) => {
+      boxes: boxes.map(({ boxTypeId, stemsPerBox, stemsPerBunch }: ProductBoxInput) => {
         const { name, detail, isActive } = this.boxTypes.get(boxTypeId)!;
-        return { boxTypeId, name, detail, isActive, stemsPerBox };
+        return { boxTypeId, name, detail, isActive, stemsPerBox, stemsPerBunch: stemsPerBunch ?? null };
       }),
     };
   }

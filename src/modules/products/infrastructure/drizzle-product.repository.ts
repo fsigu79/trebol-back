@@ -248,6 +248,7 @@ export class DrizzleProductRepository implements ProductRepository {
           detail: boxTypes.detail,
           isActive: boxTypes.isActive,
           stemsPerBox: productBoxes.stemsPerBox,
+          stemsPerBunch: productBoxes.stemsPerBunch,
         })
         .from(productBoxes)
         .innerJoin(boxTypes, eq(boxTypes.id, productBoxes.boxTypeId))
@@ -303,6 +304,7 @@ async function replaceOptions(
           productId,
           boxTypeId: box.boxTypeId,
           stemsPerBox: box.stemsPerBox,
+          stemsPerBunch: box.stemsPerBunch ?? null,
           position,
         })),
       );

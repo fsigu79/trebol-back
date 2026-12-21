@@ -224,8 +224,8 @@ describe('Product options (e2e)', () => {
       ]);
       expect(res.body.stemLengths.map((l: { label: string }) => l.label)).toEqual(['100 CM', '40 CM']);
       expect(res.body.boxes).toEqual([
-        { boxTypeId: eb, name: 'EB 90CM', detail: 'Eight box', isActive: true, stemsPerBox: 100 },
-        { boxTypeId: eb, name: 'EB 90CM', detail: 'Eight box', isActive: true, stemsPerBox: 50 },
+        { boxTypeId: eb, name: 'EB 90CM', detail: 'Eight box', isActive: true, stemsPerBox: 100, stemsPerBunch: null },
+        { boxTypeId: eb, name: 'EB 90CM', detail: 'Eight box', isActive: true, stemsPerBox: 50, stemsPerBunch: null },
       ]);
       const bare = (await http.post('/api/products').set(auth('admin')).send({ name: 'Nothing' }).expect(201)).body;
       expect(bare).toMatchObject({ colors: [], stemLengths: [], boxes: [] });

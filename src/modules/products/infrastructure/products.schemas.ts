@@ -25,6 +25,7 @@ const uniqueIds = (message: string) =>
 const boxSchema = z.strictObject({
   boxTypeId: z.uuid('Invalid box type id'),
   stemsPerBox: z.number().int().min(1).max(MAX_STEMS_PER_BOX),
+  stemsPerBunch: z.number().int().min(1).max(MAX_STEMS_PER_BOX).nullable().optional(),
 });
 
 /** Trimmed and lowercased before validating the format. */

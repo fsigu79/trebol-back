@@ -188,7 +188,14 @@ export interface CatalogProductDetailView {
   category: { id: string; name: string } | null;
   colors: { id: string; name: string; hex: string }[];
   stemLengths: { id: string; label: string; detail: string | null }[];
-  boxes: { boxTypeId: string; name: string; detail: string | null; stemsPerBox: number }[];
+  boxes: {
+    boxTypeId: string;
+    name: string;
+    detail: string | null;
+    stemsPerBox: number;
+    /** Null when the product isn't sold by the bunch. */
+    stemsPerBunch: number | null;
+  }[];
 }
 
 const notPublished = () => new NotFoundError('The product does not exist or is not published');
@@ -212,7 +219,13 @@ export class GetCatalogProductUseCase extends ProductUseCase {
       ...publicOptions(p),
       boxes: p.boxes
         .filter((b) => b.isActive)
-        .map(({ boxTypeId, name, detail, stemsPerBox }) => ({ boxTypeId, name, detail, stemsPerBox })),
+        .map(({ boxTypeId, name, detail, stemsPerBox, stemsPerBunch }) => ({
+          boxTypeId,
+          name,
+          detail,
+          stemsPerBox,
+          stemsPerBunch,
+        })),
     };
   }
 }

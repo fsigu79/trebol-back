@@ -409,7 +409,7 @@ export const productStemLengths = pgTable(
   ],
 );
 
-/** A product's boxes: box type + stems per box, in order. */
+/** A product's boxes: box type + stems per box (and per bunch, for flowers sold by the bunch), in order. */
 export const productBoxes = pgTable(
   'product_boxes',
   {
@@ -417,6 +417,7 @@ export const productBoxes = pgTable(
     productId: uuid('pro_box_pro_id').notNull(),
     boxTypeId: uuid('pro_box_box_typ_id').notNull(),
     stemsPerBox: integer('pro_box_stems_per_box').notNull(),
+    stemsPerBunch: integer('pro_box_stems_per_bunch'),
     position: integer('pro_box_position').notNull(),
   },
   (t) => [
