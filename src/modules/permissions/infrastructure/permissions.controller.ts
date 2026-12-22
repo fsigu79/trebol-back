@@ -11,7 +11,7 @@ export class PermissionsController {
   constructor(private readonly listPermissions: ListPermissionsUseCase) {}
 
   @Get()
-  @RequirePermission(PERMISSIONS.PERMISSIONS_READ)
+  @RequirePermission(PERMISSIONS.ROLES_READ)
   list() {
     return this.listPermissions.execute();
   }

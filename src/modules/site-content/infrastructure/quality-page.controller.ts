@@ -36,7 +36,7 @@ import {
   type QualityPageBody,
 } from './site-content.schemas.js';
 
-/** "Our Quality Standards": public GET (trebol-web and admin); editing requires site-content.update. */
+/** "Our Quality Standards": public GET (trebol-web and admin); editing requires site-quality.update. */
 @ApiTags('Website · Quality')
 @Controller('site/quality')
 export class QualityPageController {
@@ -56,7 +56,7 @@ export class QualityPageController {
 
   @ApiOperation({ summary: 'Edits all the texts (the images are kept)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_QUALITY_UPDATE)
   @Put()
   update(@Body({ schema: qualityPageSchema }) body: QualityPageBody) {
     return this.updatePage.execute(body);
@@ -73,7 +73,7 @@ export class QualityPageController {
       properties: { image: { type: 'string', format: 'binary' } },
     },
   })
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_QUALITY_UPDATE)
   @Post('images/:slot')
   @HttpCode(200)
   // Guards run before the interceptor: without permission no file is written.
@@ -100,7 +100,7 @@ export class QualityPageController {
   @ApiOperation({ summary: 'Removes one of the page images (the site goes back to its default)' })
   @ApiParam({ name: 'slot', enum: QUALITY_IMAGE_SLOTS })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_QUALITY_UPDATE)
   @Delete('images/:slot')
   deleteImage(@Param('slot', { schema: qualityImageSlotSchema }) slot: string) {
     return this.removeImage.execute(slot);

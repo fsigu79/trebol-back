@@ -39,7 +39,7 @@ import {
   type CatalogPageBody,
 } from './site-content.schemas.js';
 
-/** Catalog banner (/shop-all and categories): public GET (trebol-web and admin); editing requires site-content.update. */
+/** Catalog banner (/shop-all and categories): public GET (trebol-web and admin); editing requires site-catalog.update. */
 @ApiTags('Website · Catalog page')
 @Controller('site/catalog')
 export class CatalogPageController {
@@ -59,7 +59,7 @@ export class CatalogPageController {
 
   @ApiOperation({ summary: 'Edits all the texts (the banner image is kept)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_CATALOG_UPDATE)
   @Put()
   update(@Body({ schema: catalogPageSchema }) body: CatalogPageBody) {
     return this.updatePage.execute(body);
@@ -77,7 +77,7 @@ export class CatalogPageController {
       properties: { image: { type: 'string', format: 'binary' } },
     },
   })
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_CATALOG_UPDATE)
   @Post('banner-image')
   @HttpCode(200)
   // Guards run before the interceptor: without permission no file is written.
@@ -101,7 +101,7 @@ export class CatalogPageController {
     summary: 'Removes the banner image (the site goes back to its default)',
   })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_CATALOG_UPDATE)
   @Delete('banner-image')
   deleteBanner() {
     return this.removeBanner.execute();

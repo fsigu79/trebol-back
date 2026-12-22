@@ -66,7 +66,7 @@ const imageUpload = (folder: string) =>
     limits: { fileSize: MAX_HERO_IMAGE_BYTES, files: 1 },
   });
 
-/** "Our Farm": public GET (trebol-web and admin); editing requires site-content.update. */
+/** "Our Farm": public GET (trebol-web and admin); editing requires site-farm.update. */
 @ApiTags('Website · Our Farm')
 @Controller('site/farm')
 export class FarmPageController {
@@ -91,7 +91,7 @@ export class FarmPageController {
     description: 'Videos without an id are new. Videos missing from the list are removed with their thumbnail.',
   })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_FARM_UPDATE)
   @Put()
   update(@Body({ schema: farmPageSchema }) body: FarmPageBody) {
     return this.updatePage.execute(body);
@@ -102,7 +102,7 @@ export class FarmPageController {
   @ApiCookieAuth()
   @ApiConsumes('multipart/form-data')
   @ApiBody(IMAGE_BODY)
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_FARM_UPDATE)
   @Post('images/:slot')
   @HttpCode(200)
   // Guards run before the interceptor: without permission no file is written.
@@ -120,7 +120,7 @@ export class FarmPageController {
   @ApiOperation({ summary: 'Removes one of the page images (the site goes back to its default)' })
   @ApiParam({ name: 'slot', enum: FARM_IMAGE_SLOTS })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_FARM_UPDATE)
   @Delete('images/:slot')
   deleteImage(@Param('slot', { schema: farmImageSlotSchema }) slot: string) {
     return this.removeImage.execute(slot);
@@ -130,7 +130,7 @@ export class FarmPageController {
   @ApiCookieAuth()
   @ApiConsumes('multipart/form-data')
   @ApiBody(IMAGE_BODY)
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_FARM_UPDATE)
   @Post('videos/:videoId/thumbnail')
   @HttpCode(200)
   @UseInterceptors(imageUpload('videos'))
@@ -145,7 +145,7 @@ export class FarmPageController {
 
   @ApiOperation({ summary: "Removes a video's thumbnail" })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_FARM_UPDATE)
   @Delete('videos/:videoId/thumbnail')
   deleteThumbnail(@Param('videoId', { schema: videoIdSchema }) videoId: string) {
     return this.removeThumbnail.execute(videoId);

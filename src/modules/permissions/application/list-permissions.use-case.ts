@@ -1,32 +1,35 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import type { PermissionSection } from '../domain/permission.js';
 import {
-  PERMISSION_REPOSITORY,
-  type Permission,
-  type PermissionRepository,
-} from '../domain/permission.js';
+  ALL_PERMISSIONS,
+  PERMISSION_ACTIONS,
+  PERMISSION_SECTIONS,
+} from '../domain/permission-catalog.js';
 
-export interface PermissionGroup {
-  module: string;
-  permissions: Permission[];
-}
-
-/** Lists the catalog grouped by module, ready to render the role form checkboxes. */
+/**
+ * The catalog as the role editor's matrix: sections → modules → permissions, in menu order
+ * and, within a module, in column order (access, create, update, delete, special).
+ * It comes from code, the same source the seed syncs to the database.
+ */
 @Injectable()
 export class ListPermissionsUseCase {
-  constructor(
-    @Inject(PERMISSION_REPOSITORY)
-    private readonly permissions: PermissionRepository,
-  ) {}
-
-  async execute(): Promise<PermissionGroup[]> {
-    const all = await this.permissions.findAll();
-    const groups = new Map<string, Permission[]>();
-    for (const p of all) {
-      groups.set(p.module, [...(groups.get(p.module) ?? []), p]);
-    }
-    return [...groups].map(([module, permissions]) => ({
-      module,
-      permissions,
+  execute(): PermissionSection[] {
+    const column = (action: string) => PERMISSION_ACTIONS.indexOf(action as never);
+    return PERMISSION_SECTIONS.map((section) => ({
+      code: section.code,
+      label: section.label,
+      modules: section.modules.map((module) => ({
+        code: module.code,
+        label: module.label,
+        permissions: ALL_PERMISSIONS.filter((p) => p.module === module.code)
+          .sort((a, b) => column(a.action) - column(b.action))
+          .map(({ code, action, description, label }) => ({
+            code,
+            action,
+            description,
+            ...(label ? { label } : {}),
+          })),
+      })),
     }));
   }
 }

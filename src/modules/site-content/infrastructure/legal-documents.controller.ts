@@ -22,7 +22,7 @@ import {
   type LegalDocumentBody,
 } from './site-content.schemas.js';
 
-/** Legal documents: public GET (trebol-web and admin); editing requires site-content.update. */
+/** Legal documents: public GET (trebol-web and admin); editing requires site-legal.update. */
 @ApiTags('Website · Legal')
 @Controller('site/legal')
 export class LegalDocumentsController {
@@ -48,7 +48,7 @@ export class LegalDocumentsController {
   })
   @ApiParam({ name: 'kind', enum: LEGAL_DOCUMENT_KINDS })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_LEGAL_UPDATE)
   @Put(':kind')
   update(
     @Param('kind', { schema: legalDocumentKindSchema }) kind: LegalDocumentKind,

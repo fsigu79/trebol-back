@@ -29,7 +29,7 @@ export class ColorsController {
 
   @ApiOperation({ summary: 'All colors, by name, with how many products use each one' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_READ)
+  @RequirePermission(PERMISSIONS.COLORS_READ, PERMISSIONS.PRODUCTS_READ)
   @Get()
   list() {
     return this.colors.list();
@@ -37,7 +37,7 @@ export class ColorsController {
 
   @ApiOperation({ summary: 'Creates a color (the name must be unique)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_CREATE)
+  @RequirePermission(PERMISSIONS.COLORS_CREATE)
   @Post()
   create(@Body({ schema: colorSchema }) body: ColorBody) {
     return this.colors.create(body);
@@ -45,7 +45,7 @@ export class ColorsController {
 
   @ApiOperation({ summary: 'Edits a color\'s name and code' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
+  @RequirePermission(PERMISSIONS.COLORS_UPDATE)
   @Put(':id')
   update(
     @Param('id', { schema: colorIdSchema }) id: string,
@@ -56,7 +56,7 @@ export class ColorsController {
 
   @ApiOperation({ summary: 'Activates or deactivates a color (products keep it)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
+  @RequirePermission(PERMISSIONS.COLORS_UPDATE)
   @Patch(':id/active')
   setActive(
     @Param('id', { schema: colorIdSchema }) id: string,
@@ -67,7 +67,7 @@ export class ColorsController {
 
   @ApiOperation({ summary: 'Deletes a color no product uses (otherwise 409)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_DELETE)
+  @RequirePermission(PERMISSIONS.COLORS_DELETE)
   @Delete(':id')
   @HttpCode(204)
   async remove(@Param('id', { schema: colorIdSchema }) id: string) {
@@ -83,7 +83,7 @@ export class StemLengthsController {
 
   @ApiOperation({ summary: 'All stem lengths, in natural order ("40 CM" before "100 CM")' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_READ)
+  @RequirePermission(PERMISSIONS.STEM_LENGTHS_READ, PERMISSIONS.PRODUCTS_READ)
   @Get()
   list() {
     return this.stemLengths.list();
@@ -91,7 +91,7 @@ export class StemLengthsController {
 
   @ApiOperation({ summary: 'Creates a stem length (the length must be unique)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_CREATE)
+  @RequirePermission(PERMISSIONS.STEM_LENGTHS_CREATE)
   @Post()
   create(@Body({ schema: stemLengthSchema }) body: StemLengthBody) {
     return this.stemLengths.create(body);
@@ -99,7 +99,7 @@ export class StemLengthsController {
 
   @ApiOperation({ summary: 'Edits a stem length\'s length and detail' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
+  @RequirePermission(PERMISSIONS.STEM_LENGTHS_UPDATE)
   @Put(':id')
   update(
     @Param('id', { schema: stemLengthIdSchema }) id: string,
@@ -110,7 +110,7 @@ export class StemLengthsController {
 
   @ApiOperation({ summary: 'Activates or deactivates a stem length (products keep it)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
+  @RequirePermission(PERMISSIONS.STEM_LENGTHS_UPDATE)
   @Patch(':id/active')
   setActive(
     @Param('id', { schema: stemLengthIdSchema }) id: string,
@@ -121,7 +121,7 @@ export class StemLengthsController {
 
   @ApiOperation({ summary: 'Deletes a stem length no product uses (otherwise 409)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_DELETE)
+  @RequirePermission(PERMISSIONS.STEM_LENGTHS_DELETE)
   @Delete(':id')
   @HttpCode(204)
   async remove(@Param('id', { schema: stemLengthIdSchema }) id: string) {
@@ -137,7 +137,7 @@ export class BoxTypesController {
 
   @ApiOperation({ summary: 'All box types, by name, with how many products use each one' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_READ)
+  @RequirePermission(PERMISSIONS.BOX_TYPES_READ, PERMISSIONS.PRODUCTS_READ)
   @Get()
   list() {
     return this.boxTypes.list();
@@ -145,7 +145,7 @@ export class BoxTypesController {
 
   @ApiOperation({ summary: 'Creates a box type (the name must be unique)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_CREATE)
+  @RequirePermission(PERMISSIONS.BOX_TYPES_CREATE)
   @Post()
   create(@Body({ schema: boxTypeSchema }) body: BoxTypeBody) {
     return this.boxTypes.create(body);
@@ -153,7 +153,7 @@ export class BoxTypesController {
 
   @ApiOperation({ summary: 'Edits a box type\'s name and detail' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
+  @RequirePermission(PERMISSIONS.BOX_TYPES_UPDATE)
   @Put(':id')
   update(
     @Param('id', { schema: boxTypeIdSchema }) id: string,
@@ -164,7 +164,7 @@ export class BoxTypesController {
 
   @ApiOperation({ summary: 'Activates or deactivates a box type (products keep it)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_UPDATE)
+  @RequirePermission(PERMISSIONS.BOX_TYPES_UPDATE)
   @Patch(':id/active')
   setActive(
     @Param('id', { schema: boxTypeIdSchema }) id: string,
@@ -175,7 +175,7 @@ export class BoxTypesController {
 
   @ApiOperation({ summary: 'Deletes a box type no product uses (otherwise 409)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.PRODUCT_OPTIONS_DELETE)
+  @RequirePermission(PERMISSIONS.BOX_TYPES_DELETE)
   @Delete(':id')
   @HttpCode(204)
   async remove(@Param('id', { schema: boxTypeIdSchema }) id: string) {

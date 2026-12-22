@@ -42,8 +42,11 @@ const user = (n: number, roles: string[], permissions: string[]): AuthUser => ({
 });
 const USERS: Record<string, AuthUser> = {
   admin: user(1, ['SUPER_ADMIN'], []),
-  reader: user(2, ['VENTAS'], ['product-options.read', 'products.read']),
-  editor: user(3, ['CATALOGO'], ['product-options.read', 'product-options.update']),
+  // products.read alone lists the options: the product editor needs them.
+  reader: user(2, ['VENTAS'], ['products.read']),
+  editor: user(3, ['CATALOGO'], ['colors.read', 'colors.update', 'stem-lengths.update', 'box-types.update']),
+  // Box types only: the other kinds are out of reach.
+  boxes: user(4, ['BODEGA'], ['box-types.read']),
 };
 const MISSING = '00000000-0000-4000-8000-000000000999';
 
@@ -103,8 +106,14 @@ describe('Product options (e2e)', () => {
         await http.put(`${path}/${MISSING}`).set(auth('reader')).send({}).expect(403);
         await http.patch(`${path}/${MISSING}/active`).set(auth('reader')).send({ isActive: true }).expect(403);
         await http.delete(`${path}/${MISSING}`).set(auth('editor')).expect(403);
+        await http.get(path).set(auth('boxes')).expect(path === '/api/box-types' ? 200 : 403);
       });
     }
+
+    it('each kind has its own permissions: editing colors does not edit box types', async () => {
+      await http.put(`/api/colors/${MISSING}`).set(auth('editor')).send({ name: 'X', hex: '#000000' }).expect(404);
+      await http.post('/api/box-types').set(auth('editor')).send({}).expect(403);
+    });
   });
 
   let red = '';

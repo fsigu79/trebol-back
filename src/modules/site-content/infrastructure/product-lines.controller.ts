@@ -79,7 +79,7 @@ export class ProductLinesController {
 
   @ApiOperation({ summary: 'Section title and description' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_READ)
   @Get('header')
   header() {
     return this.getHeader.execute();
@@ -87,7 +87,7 @@ export class ProductLinesController {
 
   @ApiOperation({ summary: 'Edits the section title and description' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Put('header')
   saveHeader(@Body({ schema: productLinesHeaderSchema }) body: ProductLinesHeaderBody) {
     return this.updateHeader.execute(body);
@@ -95,7 +95,7 @@ export class ProductLinesController {
 
   @ApiOperation({ summary: 'All lines, active and inactive, in order' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_READ)
   @Get('lines')
   list() {
     return this.listAll.execute();
@@ -103,7 +103,7 @@ export class ProductLinesController {
 
   @ApiOperation({ summary: 'A product line' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_READ)
   @Get('lines/:id')
   one(@Param('id', { schema: lineIdSchema }) id: string) {
     return this.getOne.execute(id);
@@ -111,7 +111,7 @@ export class ProductLinesController {
 
   @ApiOperation({ summary: 'Creates a line at the end of the grid (max. 4, without an image)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Post('lines')
   create(@Body({ schema: productLineSchema }) body: ProductLineBody) {
     return this.createLine.execute(body);
@@ -119,7 +119,7 @@ export class ProductLinesController {
 
   @ApiOperation({ summary: 'Edits name, link and whether it is active' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Put('lines/:id')
   update(
     @Param('id', { schema: lineIdSchema }) id: string,
@@ -130,7 +130,7 @@ export class ProductLinesController {
 
   @ApiOperation({ summary: 'Deletes the line and its image' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Delete('lines/:id')
   @HttpCode(204)
   async remove(@Param('id', { schema: lineIdSchema }) id: string) {
@@ -139,7 +139,7 @@ export class ProductLinesController {
 
   @ApiOperation({ summary: 'Changes the order: ids of every line, first to last' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Put('order')
   reorder(@Body({ schema: reorderProductLinesSchema }) body: ReorderProductLinesBody) {
     return this.reorderLines.execute(body.ids);
@@ -155,7 +155,7 @@ export class ProductLinesController {
       properties: { image: { type: 'string', format: 'binary' } },
     },
   })
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Post('lines/:id/image')
   @HttpCode(200)
   // Guards run before the interceptor: without permission no file is written.
@@ -179,7 +179,7 @@ export class ProductLinesController {
 
   @ApiOperation({ summary: 'Removes the line image' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Delete('lines/:id/image')
   deleteImage(@Param('id', { schema: lineIdSchema }) id: string) {
     return this.removeImage.execute(id);

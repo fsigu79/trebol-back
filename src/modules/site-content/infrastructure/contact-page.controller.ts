@@ -63,7 +63,7 @@ const imageUpload = (folder: string) =>
     limits: { fileSize: MAX_HERO_IMAGE_BYTES, files: 1 },
   });
 
-/** "Contact Us": public GET (trebol-web and admin); editing requires site-content.update. */
+/** "Contact Us": public GET (trebol-web and admin); editing requires site-contact.update. */
 @ApiTags('Website · Contact Us')
 @Controller('site/contact')
 export class ContactPageController {
@@ -88,7 +88,7 @@ export class ContactPageController {
     description: 'People without an id are new. People missing from the list are removed with their photo.',
   })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_CONTACT_UPDATE)
   @Put()
   update(@Body({ schema: contactPageSchema }) body: ContactPageBody) {
     return this.updatePage.execute(body);
@@ -98,7 +98,7 @@ export class ContactPageController {
   @ApiCookieAuth()
   @ApiConsumes('multipart/form-data')
   @ApiBody(IMAGE_BODY)
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_CONTACT_UPDATE)
   @Post('banner-image')
   @HttpCode(200)
   // Guards run before the interceptor: without permission no file is written.
@@ -110,7 +110,7 @@ export class ContactPageController {
 
   @ApiOperation({ summary: 'Removes the banner image (the site goes back to its default)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_CONTACT_UPDATE)
   @Delete('banner-image')
   deleteBanner() {
     return this.removeBanner.execute();
@@ -120,7 +120,7 @@ export class ContactPageController {
   @ApiCookieAuth()
   @ApiConsumes('multipart/form-data')
   @ApiBody(IMAGE_BODY)
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_CONTACT_UPDATE)
   @Post('team/:personId/photo')
   @HttpCode(200)
   @UseInterceptors(imageUpload('team'))
@@ -136,7 +136,7 @@ export class ContactPageController {
 
   @ApiOperation({ summary: "Removes a team member's photo" })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_CONTACT_UPDATE)
   @Delete('team/:personId/photo')
   deletePhoto(@Param('personId', { schema: personIdSchema }) personId: string) {
     return this.removePhoto.execute(personId);

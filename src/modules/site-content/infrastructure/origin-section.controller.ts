@@ -39,7 +39,7 @@ import {
   type OriginSectionBody,
 } from './site-content.schemas.js';
 
-/** Home "Our Origin": public GET (trebol-web and admin); editing requires site-content.update. */
+/** Home "Our Origin": public GET (trebol-web and admin); editing requires site-home.update. */
 @ApiTags('Website · Home')
 @Controller('site/home/origin')
 export class OriginSectionController {
@@ -59,7 +59,7 @@ export class OriginSectionController {
 
   @ApiOperation({ summary: 'Edits eyebrow, title, text and button' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Put()
   update(@Body({ schema: originSectionSchema }) body: OriginSectionBody) {
     return this.updateSection.execute(body);
@@ -75,7 +75,7 @@ export class OriginSectionController {
       properties: { image: { type: 'string', format: 'binary' } },
     },
   })
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Post('image')
   @HttpCode(200)
   // Guards run before the interceptor: without permission no file is written.
@@ -96,7 +96,7 @@ export class OriginSectionController {
 
   @ApiOperation({ summary: 'Removes the image (the site goes back to its default)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Delete('image')
   deleteImage() {
     return this.removeImage.execute();

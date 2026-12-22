@@ -39,7 +39,7 @@ import {
   type HowToBuySectionBody,
 } from './site-content.schemas.js';
 
-/** Home "How to buy": public GET (trebol-web and admin); editing requires site-content.update. */
+/** Home "How to buy": public GET (trebol-web and admin); editing requires site-home.update. */
 @ApiTags('Website · Home')
 @Controller('site/home/how-to-buy')
 export class HowToBuySectionController {
@@ -59,7 +59,7 @@ export class HowToBuySectionController {
 
   @ApiOperation({ summary: 'Edits title, text, button and the paths (1 to 4)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Put()
   update(@Body({ schema: howToBuySectionSchema }) body: HowToBuySectionBody) {
     return this.updateSection.execute(body);
@@ -75,7 +75,7 @@ export class HowToBuySectionController {
       properties: { image: { type: 'string', format: 'binary' } },
     },
   })
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Post('image')
   @HttpCode(200)
   // Guards run before the interceptor: without permission no file is written.
@@ -96,7 +96,7 @@ export class HowToBuySectionController {
 
   @ApiOperation({ summary: 'Removes the image (the site goes back to its default)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Delete('image')
   deleteImage() {
     return this.removeImage.execute();

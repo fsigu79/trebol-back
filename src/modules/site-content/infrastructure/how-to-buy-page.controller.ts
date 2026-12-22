@@ -33,7 +33,7 @@ import {
   type HowToBuyPageBody,
 } from './site-content.schemas.js';
 
-/** "How to Buy" page: public GET (trebol-web and admin); editing requires site-content.update. */
+/** "How to Buy" page: public GET (trebol-web and admin); editing requires site-how-to-buy.update. */
 @ApiTags('Website · How to Buy page')
 @Controller('site/how-to-buy')
 export class HowToBuyPageController {
@@ -53,7 +53,7 @@ export class HowToBuyPageController {
 
   @ApiOperation({ summary: 'Edits all the texts (the banner image is kept)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOW_TO_BUY_UPDATE)
   @Put()
   update(@Body({ schema: howToBuyPageSchema }) body: HowToBuyPageBody) {
     return this.updatePage.execute(body);
@@ -69,7 +69,7 @@ export class HowToBuyPageController {
       properties: { image: { type: 'string', format: 'binary' } },
     },
   })
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOW_TO_BUY_UPDATE)
   @Post('banner-image')
   @HttpCode(200)
   // Guards run before the interceptor: without permission no file is written.
@@ -90,7 +90,7 @@ export class HowToBuyPageController {
 
   @ApiOperation({ summary: 'Removes the banner image (the site goes back to its default)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOW_TO_BUY_UPDATE)
   @Delete('banner-image')
   deleteBanner() {
     return this.removeBanner.execute();

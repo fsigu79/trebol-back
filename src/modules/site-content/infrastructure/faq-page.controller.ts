@@ -33,7 +33,7 @@ import {
   type FaqPageBody,
 } from './site-content.schemas.js';
 
-/** "FAQ" page: public GET (trebol-web and admin); editing requires site-content.update. */
+/** "FAQ" page: public GET (trebol-web and admin); editing requires site-faq.update. */
 @ApiTags('Website · FAQ page')
 @Controller('site/faq')
 export class FaqPageController {
@@ -53,7 +53,7 @@ export class FaqPageController {
 
   @ApiOperation({ summary: 'Edits all the texts (the banner image is kept)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_FAQ_UPDATE)
   @Put()
   update(@Body({ schema: faqPageSchema }) body: FaqPageBody) {
     return this.updatePage.execute(body);
@@ -69,7 +69,7 @@ export class FaqPageController {
       properties: { image: { type: 'string', format: 'binary' } },
     },
   })
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_FAQ_UPDATE)
   @Post('banner-image')
   @HttpCode(200)
   // Guards run before the interceptor: without permission no file is written.
@@ -90,7 +90,7 @@ export class FaqPageController {
 
   @ApiOperation({ summary: 'Removes the banner image (the site goes back to its default)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_FAQ_UPDATE)
   @Delete('banner-image')
   deleteBanner() {
     return this.removeBanner.execute();

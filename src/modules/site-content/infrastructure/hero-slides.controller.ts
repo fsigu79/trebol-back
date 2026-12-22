@@ -73,7 +73,7 @@ export class HeroSlidesController {
 
   @ApiOperation({ summary: 'All slides, active and inactive, in order' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_READ)
   @Get('slides')
   list() {
     return this.listAll.execute();
@@ -81,7 +81,7 @@ export class HeroSlidesController {
 
   @ApiOperation({ summary: 'A slide' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_READ)
   @Get('slides/:id')
   get(@Param('id', { schema: slideIdSchema }) id: string) {
     return this.getOne.execute(id);
@@ -89,7 +89,7 @@ export class HeroSlidesController {
 
   @ApiOperation({ summary: 'Creates a slide at the end of the carousel (without an image)' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Post('slides')
   create(@Body({ schema: heroSlideSchema }) body: HeroSlideBody) {
     return this.createSlide.execute(body);
@@ -97,7 +97,7 @@ export class HeroSlidesController {
 
   @ApiOperation({ summary: 'Edits texts, buttons and whether it is active' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Put('slides/:id')
   update(
     @Param('id', { schema: slideIdSchema }) id: string,
@@ -108,7 +108,7 @@ export class HeroSlidesController {
 
   @ApiOperation({ summary: 'Deletes the slide and its image' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Delete('slides/:id')
   @HttpCode(204)
   async remove(@Param('id', { schema: slideIdSchema }) id: string) {
@@ -117,7 +117,7 @@ export class HeroSlidesController {
 
   @ApiOperation({ summary: 'Changes the order: ids of every slide, first to last' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Put('order')
   reorder(@Body({ schema: reorderHeroSlidesSchema }) body: ReorderHeroSlidesBody) {
     return this.reorderSlides.execute(body.ids);
@@ -133,7 +133,7 @@ export class HeroSlidesController {
       properties: { image: { type: 'string', format: 'binary' } },
     },
   })
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Post('slides/:id/image')
   @HttpCode(200)
   // Guards run before the interceptor: without permission no file is written.
@@ -157,7 +157,7 @@ export class HeroSlidesController {
 
   @ApiOperation({ summary: 'Removes the slide image' })
   @ApiCookieAuth()
-  @RequirePermission(PERMISSIONS.SITE_CONTENT_UPDATE)
+  @RequirePermission(PERMISSIONS.SITE_HOME_UPDATE)
   @Delete('slides/:id/image')
   deleteImage(@Param('id', { schema: slideIdSchema }) id: string) {
     return this.removeImage.execute(id);

@@ -42,7 +42,7 @@ export class CategoriesController {
   @ApiOperation({ summary: 'All categories, by name, with how many products use each one' })
   @ApiCookieAuth()
   // Product editors need it too, for the category dropdown.
-  @RequirePermission(PERMISSIONS.CATEGORIES_READ)
+  @RequirePermission(PERMISSIONS.CATEGORIES_READ, PERMISSIONS.PRODUCTS_READ)
   @Get()
   list() {
     return this.listAll.execute();

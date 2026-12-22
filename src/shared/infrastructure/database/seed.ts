@@ -10,9 +10,16 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import {
   ALL_PERMISSIONS,
   ALL_PERMISSION_CODES,
+  RETIRED_PERMISSIONS,
   SUPER_ADMIN_ROLE,
 } from '../../../modules/permissions/domain/permission-catalog.js';
-import { permissions, roles, userRoles, users } from './schema.js';
+import {
+  permissions,
+  rolePermissions,
+  roles,
+  userRoles,
+  users,
+} from './schema.js';
 
 const { DATABASE_URL, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD } = process.env;
 if (!DATABASE_URL) throw new Error('DATABASE_URL is missing');
@@ -24,7 +31,13 @@ try {
     // 1) Permission catalog: inserts new ones, updates descriptions, deletes retired ones.
     await tx
       .insert(permissions)
-      .values(ALL_PERMISSIONS.map((p) => ({ ...p })))
+      .values(
+        ALL_PERMISSIONS.map(({ code, module, description }) => ({
+          code,
+          module,
+          description,
+        })),
+      )
       .onConflictDoUpdate({
         target: permissions.code,
         set: {
@@ -32,6 +45,26 @@ try {
           description: sql`excluded.per_description`,
         },
       });
+    // A retired code that was split or renamed: roles that had it get its replacements
+    // first, because deleting it from the catalog cascades to role_permissions.
+    for (const [oldCode, replacements] of Object.entries(RETIRED_PERMISSIONS)) {
+      const holders = await tx
+        .select({ roleId: rolePermissions.roleId })
+        .from(rolePermissions)
+        .where(eq(rolePermissions.permissionCode, oldCode));
+      if (holders.length === 0 || replacements.length === 0) continue;
+      await tx
+        .insert(rolePermissions)
+        .values(
+          holders.flatMap(({ roleId }) =>
+            replacements.map((permissionCode) => ({ roleId, permissionCode })),
+          ),
+        )
+        .onConflictDoNothing();
+      console.log(
+        `Permission ${oldCode} → ${replacements.join(', ')} (${holders.length} role(s))`,
+      );
+    }
     const removed = await tx
       .delete(permissions)
       .where(notInArray(permissions.code, ALL_PERMISSION_CODES))
