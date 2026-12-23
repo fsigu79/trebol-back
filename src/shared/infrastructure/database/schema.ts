@@ -116,6 +116,34 @@ export const rolePermissions = pgTable(
   ],
 );
 
+/**
+ * Email settings, one row per key ('smtp'). `value` is encrypted (AES-256-GCM with
+ * SETTINGS_ENCRYPTION_KEY): host, user and password can't be read from the database.
+ */
+export const mailSettings = pgTable(
+  'mail_settings',
+  {
+    key: varchar('mai_set_key', { length: 50 }).notNull(),
+    value: text('mai_set_value').notNull(),
+    ...timestamps('mai_set'),
+  },
+  (t) => [primaryKey({ name: 'mai_set_pkey', columns: [t.key] })],
+);
+
+/** Users who receive the new quote request emails (only administrators can be picked). */
+export const mailRecipients = pgTable(
+  'mail_recipients',
+  {
+    userId: uuid('mai_rec_use_id').notNull(),
+    createdAt: timestamp('mai_rec_created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: 'mai_rec_pkey', columns: [t.userId] }),
+    foreignKey({ name: 'mai_rec_use_id_fkey', columns: [t.userId], foreignColumns: [users.id] })
+      .onDelete('cascade'),
+  ],
+);
+
 /** @nestjs/authentication refresh tokens (stored as SHA-256, never in plain text). */
 export const refreshTokens = pgTable(
   'refresh_tokens',

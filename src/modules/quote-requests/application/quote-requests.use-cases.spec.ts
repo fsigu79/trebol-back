@@ -24,10 +24,12 @@ function setup() {
   const catalog = new InMemoryProductCatalog()
     .add({ id: ROSE, name: 'Freedom Rose', slug: 'freedom-rose', categoryName: 'Roses' })
     .add({ id: MIX, name: 'Mix Box', slug: 'mix-box', categoryName: null });
+  const notifier = { notifyNew: vi.fn(async () => undefined) };
   return {
     repo,
     catalog,
-    submit: new SubmitQuoteRequestUseCase(repo, catalog),
+    notifier,
+    submit: new SubmitQuoteRequestUseCase(repo, catalog, notifier),
     list: new ListQuoteRequestsUseCase(repo),
     get: new GetQuoteRequestUseCase(repo, catalog),
     setStatus: new UpdateQuoteRequestStatusUseCase(repo, catalog),
@@ -106,8 +108,18 @@ describe('Quote requests', () => {
     expect((await get.execute(id)).items.map((i) => i.productId)).toEqual([ROSE, MIX]);
   });
 
+  it('notifies each stored request, and a failed notice does not fail the submit', async () => {
+    const { submit, notifier } = setup();
+    const res = await submit.execute(input());
+    expect(notifier.notifyNew).toHaveBeenCalledTimes(1);
+    expect(notifier.notifyNew).toHaveBeenCalledWith(expect.objectContaining({ id: res.id, reference: 'TR-00001' }));
+
+    notifier.notifyNew.mockRejectedValueOnce(new Error('SMTP down'));
+    await expect(submit.execute(input())).resolves.toMatchObject({ reference: 'TR-00002' });
+  });
+
   it('honeypot with text: responds as usual, but does not store', async () => {
-    const { submit, repo } = setup();
+    const { submit, repo, notifier } = setup();
     const res = await submit.execute(input({ website: 'http://spam.example', productIds: [GONE] }));
     expect(res.id).toMatch(/^[0-9a-f-]{36}$/);
     expect(res.createdAt).toBeInstanceOf(Date);
@@ -116,6 +128,7 @@ describe('Quote requests', () => {
     expect(res.number).toBeGreaterThanOrEqual(1);
     expect(res.reference).toBe(`TR-${String(res.number).padStart(5, '0')}`);
     expect(repo.quotes.size).toBe(0);
+    expect(notifier.notifyNew).not.toHaveBeenCalled();
     // Empty or whitespace = real person.
     await submit.execute(input({ website: '  ' }));
     expect(repo.quotes.size).toBe(1);

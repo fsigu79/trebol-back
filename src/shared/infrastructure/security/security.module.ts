@@ -1,9 +1,13 @@
 import { Injectable, Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PasswordHasher, SessionService } from '@nestjs/authentication';
 import {
   PASSWORD_HASHER,
   type PasswordHasherPort,
 } from '../../application/ports/password-hasher.port.js';
+import { SECRET_CIPHER } from '../../application/ports/secret-cipher.port.js';
+import type { Env } from '../../../config/env.js';
+import { AesSecretCipher } from './aes-secret-cipher.js';
 import {
   SESSION_REVOKER,
   type SessionRevokerPort,
@@ -37,12 +41,20 @@ export class CookieSessionRevoker implements SessionRevokerPort {
   }
 }
 
-/** Security adapters shared by the modules (users, auth). */
+/** Security adapters shared by the modules (users, auth, mail settings). */
 @Module({
   providers: [
     { provide: PASSWORD_HASHER, useClass: ScryptPasswordHasher },
     { provide: SESSION_REVOKER, useClass: CookieSessionRevoker },
+    {
+      provide: SECRET_CIPHER,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) =>
+        new AesSecretCipher(
+          config.get('SETTINGS_ENCRYPTION_KEY', { infer: true }),
+        ),
+    },
   ],
-  exports: [PASSWORD_HASHER, SESSION_REVOKER],
+  exports: [PASSWORD_HASHER, SESSION_REVOKER, SECRET_CIPHER],
 })
 export class SecurityModule {}

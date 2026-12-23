@@ -24,6 +24,7 @@ import {
   type QuoteRequestRepository,
 } from '../domain/quote-request.repository.js';
 import { PRODUCT_CATALOG, type ProductCatalog } from '../domain/product-catalog.port.js';
+import { QUOTE_NOTIFIER, type QuoteNotifier } from '../domain/quote-notifier.port.js';
 import {
   STATS_MONTHS,
   STATS_TIME_ZONE,
@@ -55,7 +56,8 @@ export interface SubmittedQuoteRequest {
 
 /**
  * Public. "Get Your Quote" form (type 'quote'): checks that each product is still published
- * and stores the request with a copy of each one's name, slug and category.
+ * and stores the request with a copy of each one's name, slug and category. Then emails it
+ * to the recipients picked in Settings › Email (bots excepted).
  * "Contact Us" form (type 'contact'): stores the message without products.
  */
 @Injectable()
@@ -63,6 +65,7 @@ export class SubmitQuoteRequestUseCase {
   constructor(
     @Inject(QUOTE_REQUEST_REPOSITORY) private readonly quotes: QuoteRequestRepository,
     @Inject(PRODUCT_CATALOG) private readonly catalog: ProductCatalog,
+    @Inject(QUOTE_NOTIFIER) private readonly notifier: QuoteNotifier,
   ) {}
 
   async execute(input: QuoteRequestInput): Promise<SubmittedQuoteRequest> {
@@ -88,6 +91,8 @@ export class SubmitQuoteRequestUseCase {
       message: input.message,
     };
     const saved = await this.quotes.create(request, items);
+    // In the background: the customer doesn't wait for the email (nor sees if it fails).
+    void this.notifier.notifyNew(saved).catch(() => undefined);
     return { id: saved.id, createdAt: saved.createdAt, number: saved.number, reference: saved.reference };
   }
 

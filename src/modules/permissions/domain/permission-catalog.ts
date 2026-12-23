@@ -61,6 +61,7 @@ export const PERMISSION_SECTIONS = [
     modules: [
       { code: 'users', label: 'Users' },
       { code: 'roles', label: 'Roles & permissions' },
+      { code: 'mail', label: 'Email' },
     ],
   },
 ] as const;
@@ -309,6 +310,19 @@ export const PERMISSION_CATALOG = {
   ROLES_CREATE: { code: 'roles.create', module: 'roles', action: 'create', description: 'Create roles' },
   ROLES_UPDATE: { code: 'roles.update', module: 'roles', action: 'update', description: 'Edit roles' },
   ROLES_DELETE: { code: 'roles.delete', module: 'roles', action: 'delete', description: 'Delete roles' },
+
+  MAIL_READ: {
+    code: 'mail.read',
+    module: 'mail',
+    action: 'access',
+    description: 'View the email settings (SMTP server and who receives the quote requests)',
+  },
+  MAIL_UPDATE: {
+    code: 'mail.update',
+    module: 'mail',
+    action: 'update',
+    description: 'Change the SMTP server and the recipients, and send a test email',
+  },
   ROLES_ASSIGN_PERMISSIONS: {
     code: 'roles.assign-permissions',
     module: 'roles',

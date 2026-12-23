@@ -43,6 +43,18 @@ export const envSchema = z.object({
         .map((origin) => origin.trim())
         .filter(Boolean),
     ),
+  // Encrypts the settings kept in the database (SMTP server, user and password). At least 32
+  // characters; generate one with:
+  //   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+  // Changing it makes the saved SMTP settings unreadable: they have to be entered again.
+  // Without it the app starts, but email settings can't be saved and no email is sent.
+  SETTINGS_ENCRYPTION_KEY: z.string().min(32).optional(),
+  // Admin panel URL, for the links in notification emails (e.g. https://admin.example.com).
+  // Without it the emails carry no link.
+  ADMIN_URL: z
+    .url()
+    .optional()
+    .transform((url) => url?.replace(/\/+$/, '')),
   // Quote form submissions per IP every 10 minutes (POST /quote-requests).
   QUOTE_REQUESTS_RATE_LIMIT: z.coerce.number().int().positive().default(5),
 });
