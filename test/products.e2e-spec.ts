@@ -209,11 +209,33 @@ describe('Products (e2e)', () => {
 
     it('GET /categories/published is public and only returns active ones', async () => {
       const before = (await http.get('/api/categories/published').expect(200)).body.categories;
-      expect(before).toContainEqual({ id: roses, name: expect.any(String) });
+      expect(before).toContainEqual({ id: roses, name: expect.any(String), sectionId: null });
       await http.patch(`/api/categories/${roses}/active`).set(auth('admin')).send({ isActive: false }).expect(200);
       const after = (await http.get('/api/categories/published').expect(200)).body.categories;
       expect(after.find((c: { id: string }) => c.id === roses)).toBeUndefined();
       await http.patch(`/api/categories/${roses}/active`).set(auth('admin')).send({ isActive: true }).expect(200);
+    });
+
+    it('menu sections: create, assign, reorder and publish (categories permissions)', async () => {
+      await http.get('/api/category-sections').expect(401);
+      await http.post('/api/category-sections').set(auth('reader')).send({ name: 'Roses' }).expect(403);
+      const sectionA = (await http.post('/api/category-sections').set(auth('admin')).send({ name: 'Roses' }).expect(201)).body;
+      const sectionB = (await http.post('/api/category-sections').set(auth('admin')).send({ name: 'Fillers' }).expect(201)).body;
+      await http.post('/api/category-sections').set(auth('admin')).send({ name: 'roses' }).expect(409);
+      await http.put('/api/categories/' + roses).set(auth('admin')).send({ name: 'Roses', sectionId: '00000000-0000-4000-8000-000000000000' }).expect(404);
+      const moved = (await http.put('/api/categories/' + roses).set(auth('admin')).send({ name: 'Roses', sectionId: sectionA.id }).expect(200)).body;
+      expect(moved).toMatchObject({ sectionId: sectionA.id, position: 0 });
+      const order = (await http.put('/api/category-sections/order').set(auth('admin')).send({ ids: [sectionB.id, sectionA.id] }).expect(200)).body;
+      expect(order.map((s: { name: string }) => s.name)).toEqual(['Fillers', 'Roses']);
+      await http.put('/api/categories/order').set(auth('admin')).send({ sectionId: sectionA.id, ids: [] }).expect(422);
+      await http.put('/api/categories/order').set(auth('admin')).send({ sectionId: sectionA.id, ids: [roses] }).expect(200);
+      const menu = (await http.get('/api/categories/published').expect(200)).body;
+      // Fillers has no category yet: only Roses is in the menu.
+      expect(menu.sections).toEqual([{ id: sectionA.id, name: 'Roses', categories: [{ id: roses, name: 'Roses' }] }]);
+      await http.delete('/api/category-sections/' + sectionA.id).set(auth('admin')).expect(204);
+      await http.delete('/api/category-sections/' + sectionB.id).set(auth('admin')).expect(204);
+      const after = (await http.get('/api/categories').set(auth('reader')).expect(200)).body;
+      expect(after.find((c: { id: string }) => c.id === roses).sectionId).toBeNull();
     });
 
     it('is deactivated and activated with PATCH (requires categories.update)', async () => {

@@ -245,6 +245,21 @@ export const productLines = pgTable(
 );
 
 /** Product categories. The name is unique (case-insensitive). */
+/** Groups of categories in the site's "Products" menu (Roses, Flowers, Fillers…), in `position` order. */
+export const categorySections = pgTable(
+  'category_sections',
+  {
+    id: uuid('cat_sec_id').notNull().defaultRandom(),
+    name: varchar('cat_sec_name', { length: 60 }).notNull(),
+    position: integer('cat_sec_position').notNull().default(0),
+    ...timestamps('cat_sec'),
+  },
+  (t) => [
+    primaryKey({ name: 'cat_sec_pkey', columns: [t.id] }),
+    uniqueIndex('cat_sec_name_lower_idx').on(sql`lower(${t.name})`),
+  ],
+);
+
 export const categories = pgTable(
   'categories',
   {
@@ -252,11 +267,18 @@ export const categories = pgTable(
     name: varchar('cat_name', { length: 60 }).notNull(),
     /** Inactive: not offered when assigning and the site doesn't show its name. */
     isActive: boolean('cat_is_active').notNull().default(true),
+    /** Menu section; without one the category isn't in the site menu. Deleting the section leaves it without one. */
+    sectionId: uuid('cat_cat_sec_id'),
+    /** Order within its section (0 = first). */
+    position: integer('cat_position').notNull().default(0),
     ...timestamps('cat'),
   },
   (t) => [
     primaryKey({ name: 'cat_pkey', columns: [t.id] }),
     uniqueIndex('cat_name_lower_idx').on(sql`lower(${t.name})`),
+    foreignKey({ name: 'cat_cat_sec_id_fkey', columns: [t.sectionId], foreignColumns: [categorySections.id] })
+      .onDelete('set null'),
+    index('cat_cat_sec_id_idx').on(t.sectionId),
   ],
 );
 
